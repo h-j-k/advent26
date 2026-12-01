@@ -1,0 +1,11 @@
+#Day01
+
+Advent of Code 2026, day 1. The puzzle statement and its worked examples
+go here once they are pasted in. Both parts read the same puzzle input
+text and return an answer; each part is a function of that text.
+
+    def solve_part1(text: str) -> int:
+        raise NotImplementedError("part 1 not written yet")
+
+    def solve_part2(text: str) -> int:
+        raise NotImplementedError("part 2 not written yet")
