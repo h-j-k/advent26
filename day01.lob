@@ -6,11 +6,11 @@ whole job: build a frequency table of the IDs, take the three most common,
 and multiply them. The puzzle's worked example has 57 appearing six times,
 43 five times and 76 four times, giving 57 × 43 × 76 = 186276.
 
+    import math
     from collections import Counter
 
     def solve_part1(ids: list[int]) -> int:
-        top = [id_ for id_, _ in Counter(ids).most_common(3)]
-        return top[0] * top[1] * top[2]
+        return math.prod(id_ for id_, _ in Counter(ids).most_common(3))
 
 ~example
     solve_part1([57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43, 43, 76]) == 186276
@@ -18,5 +18,4 @@ and multiply them. The puzzle's worked example has 57 appearing six times,
 Part 2.
 
     def solve_part2(ids: list[int]) -> int:
-        bottom = [id_ for id_, _ in sorted(Counter(ids).items(), key=lambda kv: kv[1])[:3]]
-        return bottom[0] * bottom[1] * bottom[2]
+        return math.prod(id_ for id_, _ in sorted(Counter(ids).items(), key=lambda kv: kv[1])[:3])
