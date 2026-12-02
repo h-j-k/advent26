@@ -16,15 +16,20 @@ Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colo
     distance(0, "o") == 1
     distance(1, "b") == 3
 
-##Part 1
+##Travel
 
-    def solve_part1(program: str) -> int:
+    def travel(colours: str) -> int:
         pos = total = 0
-        for c in program:
+        for c in colours:
             d = distance(pos, c)
             pos += d
             total += d
         return total
+
+##Part 1
+
+    def solve_part1(program: str) -> int:
+        return travel(program)
 
 ~example
     solve_part1("obbvb") == 16
@@ -33,13 +38,11 @@ Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colo
 
     def solve_part2(program: str) -> int:
         left = Counter(program)
-        pos = total = 0
+        order = ""
+        pos = 0
         while left:
             c = max(left, key=lambda c: distance(pos, c))
-            d = distance(pos, c)
-            pos += d
-            total += d
-            left[c] -= 1
-            if not left[c]:
-                del left[c]
-        return total
+            pos += distance(pos, c)
+            order += c
+            left -= Counter(c)
+        return travel(order)
