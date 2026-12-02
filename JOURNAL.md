@@ -14,3 +14,7 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 ## Day 01
 - **Naming:** Counter keys are `k`. I first used `id_` to avoid shadowing the built-in `id`, then changed it to `k` because that's what a Counter key is.
 - **Products:** `math.prod` over a generator replaces indexing into intermediate lists, and single-use variables are inlined.
+
+## Day 02
+- **Shared functions:** Part 1 and part 2 both needed the same calculation, so it moved out of the parts into one shared function rather than being copied into each.
+- **New section:** That function got its own `##Distance` subheading, so it reads as a shared helper rather than part of part 1. The part labels were prose only before, so they now have subheadings too.
