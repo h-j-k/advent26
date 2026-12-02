@@ -18,3 +18,5 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 ## Day 02
 - **Shared functions:** Part 1 and part 2 both needed the same calculation, so it moved out of the parts into one shared function rather than being copied into each.
 - **New section:** That function got its own `##Distance` subheading, so it reads as a shared helper rather than part of part 1. The part labels were prose only before, so they now have subheadings too.
+- **Shared walk:** the step-through logic was repeated across the parts, so it moved into one shared function under its own `##Travel` section.
+- **Counters:** a Counter's subtraction drops exhausted entries on its own, so the manual decrement and delete were removed.
