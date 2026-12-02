@@ -1,0 +1,19 @@
+#Day02
+
+Part 1: total distance the robot travels along the repeating waypoint
+sequence, following the program one instruction at a time.
+
+    COLORS = "roygbv"
+
+    def solve_part1(program: str) -> int:
+        pos = total = 0
+        for c in program:
+            d = (COLORS.index(c) - pos) % 6 or 6
+            pos += d
+            total += d
+        return total
+
+~example
+    solve_part1("obbvb") == 16
+
+Part 2 is not written yet.
