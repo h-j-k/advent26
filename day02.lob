@@ -1,14 +1,15 @@
 #Day02
 
-Part 1: total distance the robot travels along the repeating waypoint
-sequence, following the program one instruction at a time.
-
     from collections import Counter
 
     COLORS = "roygbv"
 
+##Distance
+
     def distance(pos: int, c: str) -> int:
         return (COLORS.index(c) - pos) % 6 or 6
+
+##Part 1
 
     def solve_part1(program: str) -> int:
         pos = total = 0
@@ -21,7 +22,7 @@ sequence, following the program one instruction at a time.
 ~example
     solve_part1("obbvb") == 16
 
-Part 2.
+##Part 2
 
     def solve_part2(program: str) -> int:
         left = Counter(program)
