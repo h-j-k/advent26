@@ -7,10 +7,13 @@ sequence, following the program one instruction at a time.
 
     COLORS = "roygbv"
 
+    def distance(pos: int, c: str) -> int:
+        return (COLORS.index(c) - pos) % 6 or 6
+
     def solve_part1(program: str) -> int:
         pos = total = 0
         for c in program:
-            d = (COLORS.index(c) - pos) % 6 or 6
+            d = distance(pos, c)
             pos += d
             total += d
         return total
@@ -24,8 +27,8 @@ Part 2.
         left = Counter(program)
         pos = total = 0
         while left:
-            c = max(left, key=lambda c: (COLORS.index(c) - pos) % 6 or 6)
-            d = (COLORS.index(c) - pos) % 6 or 6
+            c = max(left, key=lambda c: distance(pos, c))
+            d = distance(pos, c)
             pos += d
             total += d
             left[c] -= 1
