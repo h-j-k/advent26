@@ -1,0 +1,3 @@
+# This project uses the notlob Python binding, so highlight .lob files as Python.
+# Project-specific: it is not a general rule for other projects or bindings.
+*.lob linguist-language=Python
