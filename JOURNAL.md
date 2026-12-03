@@ -20,3 +20,7 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **New section:** That function got its own `##Distance` subheading, so it reads as a shared helper rather than part of part 1. The part labels were prose only before, so they now have subheadings too.
 - **Shared walk:** the step-through logic was repeated across the parts, so it moved into one shared function under its own `##Travel` section.
 - **Counters:** a Counter's subtraction drops exhausted entries on its own, so the manual decrement and delete were removed.
+
+## Day 03
+- **Naming:** the two points in a pair are `p1` and `p2`, instead of `p` and `q`.
+- **Return value:** the shared helper returns the count directly, since nothing needs the individual squares, which removes a step from both parts.
