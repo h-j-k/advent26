@@ -2,21 +2,24 @@
 
 ##Trees
 
+Coordinates `(row, column)` of every `#` in the grid.
+
     def tree_cells(text: str) -> set[tuple[int, int]]:
         return {(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
 
 ##Part 1
 
+Counts squares with axis-aligned sides. Two trees on a diagonal give the
+corners; the other two corners must also be trees.
+
     def solve_part1(text: str) -> int:
         trees = tree_cells(text)
-        return sum(
-            1
-            for p in trees
-            for q in trees
-            if (q[0] - p[0]) == (q[1] - p[1]) > 0
-            and (p[0], q[1]) in trees
-            and (q[0], p[1]) in trees
-        )
+        count = 0
+        for p in trees:
+            for q in trees:
+                if (q[0] - p[0]) == (q[1] - p[1]) > 0 and (p[0], q[1]) in trees and (q[0], p[1]) in trees:
+                    count += 1
+        return count
 
 ~example
     solve_part1("#####\n#####\n#####\n#####\n#####") == 30
