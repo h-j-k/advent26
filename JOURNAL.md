@@ -24,3 +24,4 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 ## Day 03
 - **Naming:** the two points in a pair are `p1` and `p2`, instead of `p` and `q`.
 - **Return value:** the shared helper returns the count directly, since nothing needs the individual squares, which removes a step from both parts.
+- **Shared search:** both parts run one search and differ by a single argument, so the smallest change was a flag rather than a second function.
