@@ -1,0 +1,16 @@
+#Day03
+
+    def solve_part1(text: str) -> int:
+        grid = text.split()
+        n, m = len(grid), len(grid[0])
+        return sum(
+            1
+            for r in range(n)
+            for c in range(m)
+            for d in range(1, min(n - r, m - c))
+            if grid[r][c] == grid[r][c + d] == grid[r + d][c] == grid[r + d][c + d] == "#"
+        )
+
+~example
+    solve_part1("#####\n#####\n#####\n#####\n#####") == 30
+    solve_part1("#.#.#\n.....\n#.#.#\n.....\n#.#.#") == 5
