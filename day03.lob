@@ -11,7 +11,7 @@ Coordinates `(row, column)` of every `#` in the grid.
 
 Every square whose four corners are trees.
 
-    def squares(text: str, tilted: bool) -> set[frozenset]:
+    def count_squares(text: str, tilted: bool) -> int:
         trees = tree_cells(text)
         found = set()
         for p1 in trees:
@@ -21,18 +21,18 @@ Every square whose four corners are trees.
                 dr, dc = p2[0] - p1[0], p2[1] - p1[1]
                 if not tilted and dr and dc:
                     continue
-                a = (p1[0] - dc, p1[1] + dr)
-                b = (p2[0] - dc, p2[1] + dr)
-                if a in trees and b in trees:
-                    found.add(frozenset((p1, p2, a, b)))
-        return found
+                c1 = (p1[0] - dc, p1[1] + dr)
+                c2 = (p2[0] - dc, p2[1] + dr)
+                if c1 in trees and c2 in trees:
+                    found.add(frozenset((p1, p2, c1, c2)))
+        return len(found)
 
 ##Part 1
 
 Counts squares with axis-aligned sides.
 
     def solve_part1(text: str) -> int:
-        return len(squares(text, tilted=False))
+        return count_squares(text, tilted=False)
 
 ~example
     solve_part1("#####\n#####\n#####\n#####\n#####") == 30
@@ -41,4 +41,4 @@ Counts squares with axis-aligned sides.
 ##Part 2
 
     def solve_part2(text: str) -> int:
-        return len(squares(text, tilted=True))
+        return count_squares(text, tilted=True)
