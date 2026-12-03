@@ -14,3 +14,19 @@
 ~example
     solve_part1("#####\n#####\n#####\n#####\n#####") == 30
     solve_part1("#.#.#\n.....\n#.#.#\n.....\n#.#.#") == 5
+
+##Part 2
+
+    def solve_part2(text: str) -> int:
+        trees = {(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
+        found = set()
+        for p in trees:
+            for q in trees:
+                if p == q:
+                    continue
+                dr, dc = q[0] - p[0], q[1] - p[1]
+                a = (p[0] - dc, p[1] + dr)
+                b = (q[0] - dc, q[1] + dr)
+                if a in trees and b in trees:
+                    found.add(frozenset((p, q, a, b)))
+        return len(found)
