@@ -1,7 +1,14 @@
 #Day03
 
+##Trees
+
+    def tree_cells(text: str) -> set[tuple[int, int]]:
+        return {(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
+
+##Part 1
+
     def solve_part1(text: str) -> int:
-        trees = {(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
+        trees = tree_cells(text)
         return sum(
             1
             for p in trees
@@ -18,7 +25,7 @@
 ##Part 2
 
     def solve_part2(text: str) -> int:
-        trees = {(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
+        trees = tree_cells(text)
         found = set()
         for p in trees:
             for q in trees:
