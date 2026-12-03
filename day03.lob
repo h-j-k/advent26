@@ -7,19 +7,32 @@ Coordinates `(row, column)` of every `#` in the grid.
     def tree_cells(text: str) -> set[tuple[int, int]]:
         return {(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
 
+##Squares
+
+Every square whose four corners are trees.
+
+    def squares(text: str, tilted: bool) -> set[frozenset]:
+        trees = tree_cells(text)
+        found = set()
+        for p1 in trees:
+            for p2 in trees:
+                if p1 == p2:
+                    continue
+                dr, dc = p2[0] - p1[0], p2[1] - p1[1]
+                if not tilted and dr and dc:
+                    continue
+                a = (p1[0] - dc, p1[1] + dr)
+                b = (p2[0] - dc, p2[1] + dr)
+                if a in trees and b in trees:
+                    found.add(frozenset((p1, p2, a, b)))
+        return found
+
 ##Part 1
 
-Counts squares with axis-aligned sides. Two trees on a diagonal give the
-corners; the other two corners must also be trees.
+Counts squares with axis-aligned sides.
 
     def solve_part1(text: str) -> int:
-        trees = tree_cells(text)
-        count = 0
-        for p in trees:
-            for q in trees:
-                if (q[0] - p[0]) == (q[1] - p[1]) > 0 and (p[0], q[1]) in trees and (q[0], p[1]) in trees:
-                    count += 1
-        return count
+        return len(squares(text, tilted=False))
 
 ~example
     solve_part1("#####\n#####\n#####\n#####\n#####") == 30
@@ -28,15 +41,4 @@ corners; the other two corners must also be trees.
 ##Part 2
 
     def solve_part2(text: str) -> int:
-        trees = tree_cells(text)
-        found = set()
-        for p in trees:
-            for q in trees:
-                if p == q:
-                    continue
-                dr, dc = q[0] - p[0], q[1] - p[1]
-                a = (p[0] - dc, p[1] + dr)
-                b = (q[0] - dc, q[1] + dr)
-                if a in trees and b in trees:
-                    found.add(frozenset((p, q, a, b)))
-        return len(found)
+        return len(squares(text, tilted=True))
