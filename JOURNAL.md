@@ -25,3 +25,8 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **Naming:** the two points in a pair are `p1` and `p2`, instead of `p` and `q`.
 - **Shared search:** both parts run one search and differ by a single argument, so the smallest change was a flag rather than a second function.
 - **Return value:** the shared helper returns the count directly, since nothing needs the individual squares, which removes a step from both parts.
+
+## Day 04
+- **Shared search:** both parts use one minimum-period search, so the parts differ only in how the input is read.
+- **Early exit:** the search stops at the first conflicting colour instead of scanning every position, which keeps it fast on the longer input.
+- **Slot matching:** `match` handles empty slots with a `None` case and conflicts with a guarded case, replacing an `if`/`elif`.
