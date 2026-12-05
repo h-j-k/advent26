@@ -35,3 +35,20 @@ Sum of every distinct value reachable from zero in at most three presses.
 
 ~example
     solve_part1("[9] [*9] [/2] [1->9] [oct] [bksp]") == 4268
+
+##Part 2
+
+    def solve_part2(text: str) -> int:
+        buttons = text.split()
+        seen = {0}
+        frontier = [0]
+        while frontier:
+            nxt = []
+            for v in frontier:
+                for b in buttons:
+                    w = press(v, b)
+                    if w <= 9999 and w not in seen:
+                        seen.add(w)
+                        nxt.append(w)
+            frontier = nxt
+        return sum(seen)
