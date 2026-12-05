@@ -1,0 +1,37 @@
+#Day05
+
+##Buttons
+
+Applies one button to the displayed value. Digits append, or replace a
+starting zero. `*`, `/`, `->`, `oct` and `bksp` act on the whole value.
+
+    def press(value: int, button: str) -> int:
+        body = button[1:-1]
+        if body == "oct":
+            return int(format(value, "o"))
+        if body == "bksp":
+            return value // 10
+        if body.startswith("*"):
+            return value * int(body[1:])
+        if body.startswith("/"):
+            return value // int(body[1:])
+        if "->" in body:
+            a, b = body.split("->")
+            return int(str(value).replace(a, b))
+        return int(body) if value == 0 else int(str(value) + body)
+
+##Part 1
+
+Sum of every distinct value reachable from zero in at most three presses.
+
+    def solve_part1(text: str) -> int:
+        buttons = text.split()
+        seen = {0}
+        frontier = {0}
+        for _ in range(3):
+            frontier = {press(v, b) for v in frontier for b in buttons}
+            seen |= frontier
+        return sum(seen)
+
+~example
+    solve_part1("[9] [*9] [/2] [1->9] [oct] [bksp]") == 4268
