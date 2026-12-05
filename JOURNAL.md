@@ -36,4 +36,4 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **Branch order:** digits go last, as the catch-all, since `int()` fails on operator forms.
 - **Shared search:** part 1 is the same search stopped after three rounds, so one fix covers both.
 - **Bounds:** `int | None` replaces `float` infinity, since presses and limit are whole numbers.
-- **Names:** `value`, `button` and `result` name the loop's roles.
+- **Names:** `value`, `button` and `result` name the loop's roles, and `nxt` became `next_frontier`, since it holds the next round's frontier rather than just "the next thing".

@@ -32,14 +32,14 @@ bound.
         frontier = [0]
         presses = 0
         while frontier and (max_presses is None or presses < max_presses):
-            nxt = []
+            next_frontier = []
             for value in frontier:
                 for button in buttons:
                     result = press(button, value)
                     if (limit is None or result <= limit) and result not in seen:
                         seen.add(result)
-                        nxt.append(result)
-            frontier = nxt
+                        next_frontier.append(result)
+            frontier = next_frontier
             presses += 1
         return seen
 
