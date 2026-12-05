@@ -5,7 +5,7 @@
 Applies one button to the displayed value. Digits append, or replace a
 starting zero. `*`, `/`, `->`, `oct` and `bksp` act on the whole value.
 
-    def press(value: int, button: str) -> int:
+    def press(button: str, value: int) -> int:
         body = button[1:-1]
         if body == "oct":
             return int(format(value, "o"))
@@ -20,18 +20,35 @@ starting zero. `*`, `/`, `->`, `oct` and `bksp` act on the whole value.
             return int(str(value).replace(a, b))
         return int(body) if value == 0 else int(str(value) + body)
 
-##Part 1
+##Reachable
 
-Sum of every distinct value reachable from zero in at most three presses.
+Every distinct value reachable from zero in at most `max_presses` presses,
+where a press producing a value above `limit` does nothing. `None` means no
+bound.
 
-    def solve_part1(text: str) -> int:
+    def reachable(text: str, max_presses: int | None, limit: int | None) -> set[int]:
         buttons = text.split()
         seen = {0}
-        frontier = {0}
-        for _ in range(3):
-            frontier = {press(v, b) for v in frontier for b in buttons}
-            seen |= frontier
-        return sum(seen)
+        frontier = [0]
+        presses = 0
+        while frontier and (max_presses is None or presses < max_presses):
+            nxt = []
+            for value in frontier:
+                for button in buttons:
+                    result = press(button, value)
+                    if (limit is None or result <= limit) and result not in seen:
+                        seen.add(result)
+                        nxt.append(result)
+            frontier = nxt
+            presses += 1
+        return seen
+
+##Part 1
+
+Sum of every distinct value reachable in at most three presses.
+
+    def solve_part1(text: str) -> int:
+        return sum(reachable(text, 3, None))
 
 ~example
     solve_part1("[9] [*9] [/2] [1->9] [oct] [bksp]") == 4268
@@ -39,16 +56,4 @@ Sum of every distinct value reachable from zero in at most three presses.
 ##Part 2
 
     def solve_part2(text: str) -> int:
-        buttons = text.split()
-        seen = {0}
-        frontier = [0]
-        while frontier:
-            nxt = []
-            for v in frontier:
-                for b in buttons:
-                    w = press(v, b)
-                    if w <= 9999 and w not in seen:
-                        seen.add(w)
-                        nxt.append(w)
-            frontier = nxt
-        return sum(seen)
+        return sum(reachable(text, None, 9999))
