@@ -30,3 +30,10 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **Shared search:** both parts use one minimum-period search, so the parts differ only in how the input is read.
 - **Early exit:** the search stops at the first conflicting colour instead of scanning every position, which keeps it fast on the longer input.
 - **Slot matching:** `match` handles empty slots with a `None` case and conflicts with a guarded case, replacing an `if`/`elif`.
+
+## Day 05
+- **Argument order:** `press(button, value)` puts the operation first, like Python's `map(func, iterable)`.
+- **Branch order:** digits go last, as the catch-all, since `int()` fails on operator forms.
+- **Shared search:** part 1 is the same search stopped after three rounds, so one fix covers both.
+- **Bounds:** `int | None` replaces `float` infinity, since presses and limit are whole numbers.
+- **Names:** `value`, `button` and `result` name the loop's roles.
