@@ -31,6 +31,11 @@ colour.
     def _(barcode):
         assert min_instructions(barcode) == 1
 
+~property repeated_pattern_bound
+    @given(pattern=st.text(alphabet="rgbv?", min_size=1, max_size=6), repeats=st.integers(min_value=1, max_value=5))
+    def _(pattern, repeats):
+        assert min_instructions(pattern * repeats) <= len(pattern)
+
 ##Part 1
 
 Total instructions for every barcode in the list.
