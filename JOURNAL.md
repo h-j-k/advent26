@@ -43,3 +43,9 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **Similar shapes:** the grid placement looked like Day 3's cell mapping, but notlob shares code by concept, not by shape. The inputs differ, so it stays in Day 6.
 - **Checks:** answers live in an ignored file, and each day's tests compare against them, so a fresh clone still builds.
 - **Names:** `from_adjacent` replaces `from_other`, since it measures from the adjacent corner.
+
+## Halfway review
+- **Answers:** every day's recorded answers sit in one ignored file, and each day's tests compare against them. Day 1 needed a parser because its solver takes numbers rather than text.
+- **Results:** a check returns one boolean per part, so a failure says which part is wrong.
+- **Properties:** where a rule should hold for any input, a property states it instead of an example. Day 2's distance always lands between 1 and 6, Day 4's barcode bounds always hold, Day 3's two counting modes never disagree in the wrong direction, and the shared search never loses a state as the limit grows.
+- **Links:** prose links to its own sections and to the shared search, so the links survive rendering.
