@@ -1,0 +1,50 @@
+#Day06
+
+##Wires
+
+Each light's connected lights, with every wire recorded in both directions.
+
+    def wires(text: str) -> dict[int, set[int]]:
+        neighbours: dict[int, set[int]] = {}
+        for line in text.split():
+            light, rest = line.split("-")
+            for other in map(int, rest.split(",")):
+                neighbours.setdefault(int(light), set()).add(other)
+                neighbours.setdefault(other, set()).add(int(light))
+        return neighbours
+
+##Steps
+
+Wire steps from `start` to every light it can reach.
+
+    def steps(neighbours: dict[int, set[int]], start: int) -> dict[int, int]:
+        dist = {start: 0}
+        frontier = [start]
+        while frontier:
+            next_frontier = []
+            for light in frontier:
+                for other in neighbours[light]:
+                    if other not in dist:
+                        dist[other] = dist[light] + 1
+                        next_frontier.append(other)
+            frontier = next_frontier
+        return dist
+
+##Part 1
+
+Measured from two adjacent corners, the centre is exactly `size - 1` steps from each, and no other light is.
+
+    import math
+
+    def solve_part1(text: str) -> int:
+        neighbours = wires(text)
+        size = math.isqrt(len(neighbours))
+        corners = [light for light in neighbours if len(neighbours[light]) == 2]
+        corner = corners[0]
+        from_corner = steps(neighbours, corner)
+        other = next(c for c in corners if from_corner[c] == size - 1)
+        from_other = steps(neighbours, other)
+        return next(light for light in neighbours if from_corner[light] == from_other[light] == size - 1)
+
+~example
+    solve_part1("7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3") == 6
