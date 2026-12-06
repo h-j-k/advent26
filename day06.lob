@@ -31,19 +31,27 @@ Wire steps from `start` to every light it can reach.
             frontier = next_frontier
         return dist
 
-##Part 1
+##Corners
 
-Measured from two adjacent corners, the centre is exactly `size - 1` steps from each, and no other light is.
+Steps from one corner, and from the corner `size - 1` steps along a side from it. Together they locate every light on the grid.
 
     import math
 
-    def solve_part1(text: str) -> int:
+    def corner_steps(text: str) -> tuple[int, dict[int, int], dict[int, int]]:
         neighbours = wires(text)
         size = math.isqrt(len(neighbours))
         corners = [light for light in neighbours if len(neighbours[light]) == 2]
         from_corner = steps(neighbours, corners[0])
         from_adjacent = steps(neighbours, next(c for c in corners if from_corner[c] == size - 1))
-        return next(light for light in neighbours if from_corner[light] == from_adjacent[light] == size - 1)
+        return size, from_corner, from_adjacent
+
+##Part 1
+
+Measured from two adjacent corners, the centre is exactly `size - 1` steps from each, and no other light is.
+
+    def solve_part1(text: str) -> int:
+        size, from_corner, from_adjacent = corner_steps(text)
+        return next(light for light in from_corner if from_corner[light] == from_adjacent[light] == size - 1)
 
 ~example
     solve_part1("7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3") == 6
@@ -51,13 +59,9 @@ Measured from two adjacent corners, the centre is exactly `size - 1` steps from 
 ##Part 2
 
     def solve_part2(text: str) -> tuple[int, int]:
-        neighbours = wires(text)
-        size = math.isqrt(len(neighbours))
-        corners = [light for light in neighbours if len(neighbours[light]) == 2]
-        from_corner = steps(neighbours, corners[0])
-        from_adjacent = steps(neighbours, next(c for c in corners if from_corner[c] == size - 1))
+        size, from_corner, from_adjacent = corner_steps(text)
         grid = {}
-        for light in neighbours:
+        for light in from_corner:
             col = (from_corner[light] - from_adjacent[light] + size - 1) // 2
             grid[light] = (from_corner[light] - col, col)
         last = size - 1
