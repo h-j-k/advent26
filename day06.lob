@@ -70,5 +70,9 @@ Measured from two adjacent corners, the centre is exactly `last` steps from each
 
 ---
 
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
 #References
+    #Checks
     #BFS

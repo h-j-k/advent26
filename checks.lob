@@ -1,0 +1,23 @@
+#Checks
+
+Compares one day's solutions with the answers in `inputs/answers.json`,
+which is gitignored. A day with no puzzle input or no recorded answer is
+skipped, so a fresh clone still passes.
+
+    import json
+    import os
+    from pathlib import Path
+
+    def check(source: str, solve_part1, solve_part2) -> tuple[bool, bool]:
+        day = int(Path(source).stem.removeprefix("day"))
+        answers_path = "inputs/answers.json"
+        text_path = f"inputs/day{day:02d}.txt"
+        if not (os.path.exists(answers_path) and os.path.exists(text_path)):
+            return (True, True)
+        with open(answers_path) as f:
+            answers = json.load(f).get(f"{day:02d}")
+        if answers is None:
+            return (True, True)
+        with open(text_path) as f:
+            text = f.read()
+        return (str(solve_part1(text)) == answers["part1"], str(solve_part2(text)) == answers["part2"])
