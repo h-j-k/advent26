@@ -7,10 +7,11 @@ Each light's connected lights, with every wire recorded in both directions.
     def wires(text: str) -> dict[int, set[int]]:
         neighbours: dict[int, set[int]] = {}
         for line in text.split():
-            light, rest = line.split("-")
+            current, rest = line.split("-")
+            light = int(current)
             for other in map(int, rest.split(",")):
-                neighbours.setdefault(int(light), set()).add(other)
-                neighbours.setdefault(other, set()).add(int(light))
+                neighbours.setdefault(light, set()).add(other)
+                neighbours.setdefault(other, set()).add(light)
         return neighbours
 
 ##Steps
