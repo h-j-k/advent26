@@ -41,10 +41,8 @@ Measured from two adjacent corners, the centre is exactly `size - 1` steps from 
         neighbours = wires(text)
         size = math.isqrt(len(neighbours))
         corners = [light for light in neighbours if len(neighbours[light]) == 2]
-        corner = corners[0]
-        from_corner = steps(neighbours, corner)
-        other = next(c for c in corners if from_corner[c] == size - 1)
-        from_other = steps(neighbours, other)
+        from_corner = steps(neighbours, corners[0])
+        from_other = steps(neighbours, next(c for c in corners if from_corner[c] == size - 1))
         return next(light for light in neighbours if from_corner[light] == from_other[light] == size - 1)
 
 ~example
@@ -57,8 +55,7 @@ Measured from two adjacent corners, the centre is exactly `size - 1` steps from 
         size = math.isqrt(len(neighbours))
         corners = [light for light in neighbours if len(neighbours[light]) == 2]
         from_corner = steps(neighbours, corners[0])
-        other = next(c for c in corners if from_corner[c] == size - 1)
-        from_other = steps(neighbours, other)
+        from_other = steps(neighbours, next(c for c in corners if from_corner[c] == size - 1))
         grid = {}
         for light in neighbours:
             col = (from_corner[light] - from_other[light] + size - 1) // 2
