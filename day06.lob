@@ -19,17 +19,7 @@ Each light's connected lights, with every wire recorded in both directions.
 Wire steps from `start` to every light it can reach.
 
     def steps(neighbours: dict[int, set[int]], start: int) -> dict[int, int]:
-        dist = {start: 0}
-        frontier = [start]
-        while frontier:
-            next_frontier = []
-            for light in frontier:
-                for other in neighbours[light]:
-                    if other not in dist:
-                        dist[other] = dist[light] + 1
-                        next_frontier.append(other)
-            frontier = next_frontier
-        return dist
+        return {light: n for n, light in bfs(start, neighbours.__getitem__, None)}
 
 ##Corners
 
@@ -77,3 +67,8 @@ Measured from two adjacent corners, the centre is exactly `last` steps from each
                 dx, dy = offsets.pop()
                 x, y = orient(*grid[target])
                 return x + dx, y + dy
+
+---
+
+#References
+    #BFS

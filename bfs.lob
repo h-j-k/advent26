@@ -1,0 +1,21 @@
+#BFS
+
+Breadth-first search from a start state. Yields each newly reached state
+with the number of steps it took, expanding at most `max_steps` rounds.
+`None` means no bound.
+
+    def bfs(start, moves, max_steps: int | None):
+        seen = {start}
+        frontier = [start]
+        steps = 0
+        yield 0, start
+        while frontier and (max_steps is None or steps < max_steps):
+            steps += 1
+            next_frontier = []
+            for state in frontier:
+                for nxt in moves(state):
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        next_frontier.append(nxt)
+                        yield steps, nxt
+            frontier = next_frontier

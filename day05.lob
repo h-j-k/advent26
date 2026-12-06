@@ -28,20 +28,12 @@ bound.
 
     def reachable(text: str, max_presses: int | None, limit: int | None) -> set[int]:
         buttons = text.split()
-        seen = {0}
-        frontier = [0]
-        presses = 0
-        while frontier and (max_presses is None or presses < max_presses):
-            next_frontier = []
-            for value in frontier:
-                for button in buttons:
-                    result = press(button, value)
-                    if (limit is None or result <= limit) and result not in seen:
-                        seen.add(result)
-                        next_frontier.append(result)
-            frontier = next_frontier
-            presses += 1
-        return seen
+
+        def moves(value: int) -> list[int]:
+            results = [press(button, value) for button in buttons]
+            return [result for result in results if limit is None or result <= limit]
+
+        return {value for _, value in bfs(0, moves, max_presses)}
 
 ##Part 1
 
@@ -57,3 +49,8 @@ Sum of every distinct value reachable in at most three presses.
 
     def solve_part2(text: str) -> int:
         return sum(reachable(text, None, 9999))
+
+---
+
+#References
+    #BFS
