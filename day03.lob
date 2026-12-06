@@ -33,6 +33,22 @@ Every square whose four corners are trees.
         text = "\n".join(rows)
         assert count_squares(text, tilted=True) >= count_squares(text, tilted=False)
 
+~property matches_brute_force
+    @given(rows=st.lists(st.text(alphabet=".#", min_size=4, max_size=4), min_size=4, max_size=4))
+    def _(rows):
+        from itertools import combinations
+        text = "\n".join(rows)
+        trees = [(r, c) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == "#"]
+        every = axis = 0
+        for quad in combinations(trees, 4):
+            sides = sorted((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 for a, b in combinations(quad, 2))
+            if sides[0] > 0 and sides[:4] == [sides[0]] * 4 and sides[4:] == [2 * sides[0]] * 2:
+                every += 1
+                if len({r for r, _ in quad}) == 2 and len({c for _, c in quad}) == 2:
+                    axis += 1
+        assert count_squares(text, tilted=True) == every
+        assert count_squares(text, tilted=False) == axis
+
 ##Part 1
 
 Counts squares with axis-aligned sides.
