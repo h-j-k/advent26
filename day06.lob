@@ -58,6 +58,8 @@ Measured from two adjacent corners, the centre is exactly `size - 1` steps from 
 
 ##Part 2
 
+    from itertools import product
+
     def solve_part2(text: str) -> tuple[int, int]:
         size, from_corner, from_adjacent = corner_steps(text)
         grid = {}
@@ -66,19 +68,13 @@ Measured from two adjacent corners, the centre is exactly `size - 1` steps from 
             grid[light] = (from_corner[light] - col, col)
         last = size - 1
         anchors = {1: (47, 30), 2: (29, 59), 3: (56, 35)}
-        placements = [
-            lambda r, c: (r, c),
-            lambda r, c: (c, r),
-            lambda r, c: (last - r, c),
-            lambda r, c: (r, last - c),
-            lambda r, c: (last - r, last - c),
-            lambda r, c: (c, last - r),
-            lambda r, c: (last - c, r),
-            lambda r, c: (last - c, last - r),
-        ]
-        for place in placements:
+        target = 2026
+        for swap, flip_row, flip_col in product((False, True), repeat=3):
+            def place(r, c):
+                r, c = (c, r) if swap else (r, c)
+                return (last - r if flip_row else r, last - c if flip_col else c)
             moved = {light: place(*grid[light]) for light in anchors}
             dx, dy = anchors[1][0] - moved[1][0], anchors[1][1] - moved[1][1]
             if all((moved[light][0] + dx, moved[light][1] + dy) == anchors[light] for light in anchors):
-                x, y = place(*grid[2026])
+                x, y = place(*grid[target])
                 return x + dx, y + dy
