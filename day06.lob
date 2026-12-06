@@ -48,3 +48,35 @@ Measured from two adjacent corners, the centre is exactly `size - 1` steps from 
 
 ~example
     solve_part1("7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3") == 6
+
+##Part 2
+
+    def solve_part2(text: str) -> tuple[int, int]:
+        neighbours = wires(text)
+        size = math.isqrt(len(neighbours))
+        corners = [light for light in neighbours if len(neighbours[light]) == 2]
+        from_corner = steps(neighbours, corners[0])
+        other = next(c for c in corners if from_corner[c] == size - 1)
+        from_other = steps(neighbours, other)
+        grid = {}
+        for light in neighbours:
+            col = (from_corner[light] - from_other[light] + size - 1) // 2
+            grid[light] = (from_corner[light] - col, col)
+        last = size - 1
+        anchors = {1: (47, 30), 2: (29, 59), 3: (56, 35)}
+        placements = [
+            lambda r, c: (r, c),
+            lambda r, c: (c, r),
+            lambda r, c: (last - r, c),
+            lambda r, c: (r, last - c),
+            lambda r, c: (last - r, last - c),
+            lambda r, c: (c, last - r),
+            lambda r, c: (last - c, r),
+            lambda r, c: (last - c, last - r),
+        ]
+        for place in placements:
+            moved = {light: place(*grid[light]) for light in anchors}
+            dx, dy = anchors[1][0] - moved[1][0], anchors[1][1] - moved[1][1]
+            if all((moved[light][0] + dx, moved[light][1] + dy) == anchors[light] for light in anchors):
+                x, y = place(*grid[2026])
+                return x + dx, y + dy
