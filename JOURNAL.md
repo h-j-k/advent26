@@ -37,3 +37,9 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **Shared search:** part 1 is the same search stopped after three rounds, so one fix covers both.
 - **Bounds:** `int | None` replaces `float` infinity, since presses and limit are whole numbers.
 - **Names:** `value`, `button` and `result` name the loop's roles, and `nxt` became `next_frontier`, since it holds the next round's frontier rather than just "the next thing".
+
+## Day 06
+- **Shared search:** Day 5 and Day 6 both needed the same breadth-first search, so it moved into its own module rather than being copied into both days.
+- **Similar shapes:** the grid placement looked like Day 3's cell mapping, but notlob shares code by concept, not by shape. The inputs differ, so it stays in Day 6.
+- **Checks:** answers live in an ignored file, and each day's tests compare against them, so a fresh clone still builds.
+- **Names:** `from_adjacent` replaces `from_other`, since it measures from the adjacent corner.
