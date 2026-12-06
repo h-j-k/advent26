@@ -13,11 +13,11 @@ with the number of steps it took, expanding at most `max_steps` rounds.
             steps += 1
             next_frontier = []
             for state in frontier:
-                for nxt in moves(state):
-                    if nxt not in seen:
-                        seen.add(nxt)
-                        next_frontier.append(nxt)
-                        yield steps, nxt
+                for candidate in moves(state):
+                    if candidate not in seen:
+                        seen.add(candidate)
+                        next_frontier.append(candidate)
+                        yield steps, candidate
             frontier = next_frontier
 
 ~property more_steps_reach_more
@@ -37,8 +37,8 @@ with the number of steps it took, expanding at most `max_steps` rounds.
         queue = deque([start])
         while queue:
             state = queue.popleft()
-            for nxt in moves(state):
-                if nxt not in dist:
-                    dist[nxt] = dist[state] + 1
-                    queue.append(nxt)
+            for candidate in moves(state):
+                if candidate not in dist:
+                    dist[candidate] = dist[state] + 1
+                    queue.append(candidate)
         assert {state: n for n, state in bfs(start, moves, None)} == dist
