@@ -52,5 +52,9 @@ Sum of every distinct value reachable in at most three presses.
 
 ---
 
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
 #References
     #BFS
+    #Checks

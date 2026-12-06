@@ -46,3 +46,11 @@ Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colo
             order += c
             left -= Counter(c)
         return travel(order)
+
+---
+
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
+#References
+    #Checks

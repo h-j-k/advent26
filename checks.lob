@@ -8,7 +8,7 @@ skipped, so a fresh clone still passes.
     import os
     from pathlib import Path
 
-    def check(source: str, solve_part1, solve_part2) -> tuple[bool, bool]:
+    def check(source: str, solve_part1, solve_part2, parse=lambda text: text) -> tuple[bool, bool]:
         day = int(Path(source).stem.removeprefix("day"))
         answers_path = "inputs/answers.json"
         text_path = f"inputs/day{day:02d}.txt"
@@ -19,5 +19,5 @@ skipped, so a fresh clone still passes.
         if answers is None:
             return (True, True)
         with open(text_path) as f:
-            text = f.read()
+            text = parse(f.read())
         return (str(solve_part1(text)) == answers["part1"], str(solve_part2(text)) == answers["part2"])

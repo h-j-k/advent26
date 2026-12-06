@@ -35,3 +35,11 @@ Total instructions for every barcode in the list.
 
     def solve_part2(text: str) -> int:
         return min_instructions("".join(text.split()))
+
+---
+
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
+#References
+    #Checks
