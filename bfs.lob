@@ -27,3 +27,18 @@ with the number of steps it took, expanding at most `max_steps` rounds.
         def reached(k):
             return {state for _, state in bfs(start, moves, k)}
         assert reached(n) <= reached(n + 1)
+
+~property matches_reference
+    @given(start=st.integers(min_value=0, max_value=16), a=st.integers(min_value=1, max_value=16), b=st.integers(min_value=1, max_value=16))
+    def _(start, a, b):
+        from collections import deque
+        moves = lambda x: [(x * a) % 17, (x + b) % 17]
+        dist = {start: 0}
+        queue = deque([start])
+        while queue:
+            state = queue.popleft()
+            for nxt in moves(state):
+                if nxt not in dist:
+                    dist[nxt] = dist[state] + 1
+                    queue.append(nxt)
+        assert {state: n for n, state in bfs(start, moves, None)} == dist
