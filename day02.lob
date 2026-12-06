@@ -23,6 +23,12 @@ Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colo
         assert 1 <= d <= 6
         assert (pos + d - COLORS.index(c)) % 6 == 0
 
+~property matches_walk
+    @given(pos=st.integers(min_value=-50, max_value=50), c=st.sampled_from(COLORS))
+    def _(pos, c):
+        walk = next(step for step in range(1, 7) if COLORS[(pos + step) % 6] == c)
+        assert distance(pos, c) == walk
+
 ##Travel
 
     def travel(colours: str) -> int:
