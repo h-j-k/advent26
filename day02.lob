@@ -6,10 +6,10 @@
 
 ##Distance
 
-Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colour is a full cycle of 6, not zero.
+Steps from `pos` to the next waypoint of the given colour. A waypoint of the same colour is a full cycle of 6, not zero.
 
-    def distance(pos: int, c: str) -> int:
-        return (COLORS.index(c) - pos) % 6 or 6
+    def distance(pos: int, colour: str) -> int:
+        return (COLORS.index(colour) - pos) % 6 or 6
 
 ~example
     distance(0, "r") == 6
@@ -17,24 +17,24 @@ Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colo
     distance(1, "b") == 3
 
 ~property distance_range
-    @given(pos=st.integers(min_value=-50, max_value=50), c=st.sampled_from(COLORS))
-    def _(pos, c):
-        d = distance(pos, c)
+    @given(pos=st.integers(min_value=-50, max_value=50), colour=st.sampled_from(COLORS))
+    def _(pos, colour):
+        d = distance(pos, colour)
         assert 1 <= d <= 6
-        assert (pos + d - COLORS.index(c)) % 6 == 0
+        assert (pos + d - COLORS.index(colour)) % 6 == 0
 
 ~property matches_walk
-    @given(pos=st.integers(min_value=-50, max_value=50), c=st.sampled_from(COLORS))
-    def _(pos, c):
-        walk = next(step for step in range(1, 7) if COLORS[(pos + step) % 6] == c)
-        assert distance(pos, c) == walk
+    @given(pos=st.integers(min_value=-50, max_value=50), colour=st.sampled_from(COLORS))
+    def _(pos, colour):
+        walk = next(step for step in range(1, 7) if COLORS[(pos + step) % 6] == colour)
+        assert distance(pos, colour) == walk
 
 ##Travel
 
     def travel(colours: str) -> int:
         pos = total = 0
-        for c in colours:
-            d = distance(pos, c)
+        for colour in colours:
+            d = distance(pos, colour)
             pos += d
             total += d
         return total
@@ -54,10 +54,10 @@ Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colo
         order = ""
         pos = 0
         while left:
-            c = max(left, key=lambda c: distance(pos, c))
-            pos += distance(pos, c)
-            order += c
-            left -= Counter(c)
+            colour = max(left, key=lambda colour: distance(pos, colour))
+            pos += distance(pos, colour)
+            order += colour
+            left -= Counter(colour)
         return travel(order)
 
 ---

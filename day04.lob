@@ -7,19 +7,19 @@ where every position in the same residue class shows at most one known
 colour.
 
     def min_instructions(barcode: str) -> int:
-        for k in range(1, len(barcode) + 1):
-            slots = [None] * k
-            for i, ch in enumerate(barcode):
-                if ch == "?":
+        for period in range(1, len(barcode) + 1):
+            slots = [None] * period
+            for i, colour in enumerate(barcode):
+                if colour == "?":
                     continue
-                j = i % k
+                j = i % period
                 match slots[j]:
                     case None:
-                        slots[j] = ch
-                    case known if known != ch:
+                        slots[j] = colour
+                    case known if known != colour:
                         break
             else:
-                return k
+                return period
 
 ~property barcode_bounds
     @given(barcode=st.text(alphabet="rgbv?", min_size=1, max_size=30))
