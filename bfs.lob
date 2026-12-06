@@ -19,3 +19,11 @@ with the number of steps it took, expanding at most `max_steps` rounds.
                         next_frontier.append(nxt)
                         yield steps, nxt
             frontier = next_frontier
+
+~property more_steps_reach_more
+    @given(start=st.integers(min_value=0, max_value=16), a=st.integers(min_value=1, max_value=16), b=st.integers(min_value=1, max_value=16), n=st.integers(min_value=0, max_value=5))
+    def _(start, a, b, n):
+        moves = lambda x: [(x * a) % 17, (x + b) % 17]
+        def reached(k):
+            return {state for _, state in bfs(start, moves, k)}
+        assert reached(n) <= reached(n + 1)

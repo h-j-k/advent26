@@ -21,6 +21,16 @@ colour.
             else:
                 return k
 
+~property barcode_bounds
+    @given(barcode=st.text(alphabet="rgbv?", min_size=1, max_size=30))
+    def _(barcode):
+        assert 1 <= min_instructions(barcode) <= len(barcode)
+
+~property single_colour_needs_one
+    @given(barcode=st.text(alphabet="?r", min_size=1, max_size=30))
+    def _(barcode):
+        assert min_instructions(barcode) == 1
+
 ##Part 1
 
 Total instructions for every barcode in the list.

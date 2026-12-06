@@ -27,6 +27,12 @@ Every square whose four corners are trees.
                     found.add(frozenset((p1, p2, c1, c2)))
         return len(found)
 
+~property tilted_at_least_axis
+    @given(rows=st.lists(st.text(alphabet=".#", min_size=5, max_size=5), min_size=5, max_size=5))
+    def _(rows):
+        text = "\n".join(rows)
+        assert count_squares(text, tilted=True) >= count_squares(text, tilted=False)
+
 ##Part 1
 
 Counts squares with axis-aligned sides.

@@ -24,7 +24,7 @@ starting zero. `*`, `/`, `->`, `oct` and `bksp` act on the whole value.
 
 Every distinct value reachable from zero in at most `max_presses` presses,
 where a press producing a value above `limit` does nothing. `None` means no
-bound.
+bound. Found with the breadth-first search in #BFS.
 
     def reachable(text: str, max_presses: int | None, limit: int | None) -> set[int]:
         buttons = text.split()
