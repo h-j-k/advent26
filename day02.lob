@@ -16,6 +16,13 @@ Steps from `pos` to the next waypoint of colour `c`. A waypoint of the same colo
     distance(0, "o") == 1
     distance(1, "b") == 3
 
+~property distance_range
+    @given(pos=st.integers(min_value=-50, max_value=50), c=st.sampled_from(COLORS))
+    def _(pos, c):
+        d = distance(pos, c)
+        assert 1 <= d <= 6
+        assert (pos + d - COLORS.index(c)) % 6 == 0
+
 ##Travel
 
     def travel(colours: str) -> int:
