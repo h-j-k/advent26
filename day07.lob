@@ -93,6 +93,14 @@ order should not matter.
     def _(order):
         assert position("\n".join(order), "D") == (0, 2)
 
+An offset places a name at its base plus the offset, with a sign on each number.
+
+~property offset_from_base
+    @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
+    def _(ax, ay, dx, dy):
+        text = f"A is at {ax},{ay}\nB is {dx:+d},{dy:+d} from A"
+        assert position(text, "B") == (ax + dx, ay + dy)
+
 ##Part 1
 
 The SHOVEL's position, as `x,y`.
