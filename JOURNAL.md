@@ -41,7 +41,6 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 ## Day 06
 - **Shared search:** Day 5 and Day 6 both needed the same breadth-first search, so it moved into its own module rather than being copied into both days.
 - **Similar shapes:** the grid placement looked like Day 3's cell mapping, but notlob shares code by concept, not by shape. The inputs differ, so it stays in Day 6.
-- **Checks:** answers live in an ignored file, and each day's tests compare against them, so a fresh clone still builds.
 - **Names:** `from_adjacent` replaces `from_other`, since it measures from the adjacent corner.
 
 ## Halfway review
@@ -49,3 +48,9 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **Results:** a check returns one boolean per part, so a failure says which part is wrong.
 - **Properties:** where a rule should hold for any input, a property states it instead of an example. Day 2's distance always lands between 1 and 6, Day 4's barcode bounds always hold, Day 3's two counting modes never disagree in the wrong direction, and the shared search never loses a state as the limit grows.
 - **Links:** prose links to its own sections and to the shared search, so the links survive rendering.
+
+## Day 07
+- **Method:** the statements form one linear system, solved exactly over fractions, since propagating known positions stalls on unknowns.
+- **Shared solve:** both axes share coefficients, so one elimination handles both, with a pair on the right-hand side.
+- **Parsing:** `match` on each line's words replaced the regexes, since the words read like the statements and an unknown line now raises.
+- **Names:** `name`, `pivot` and `remaining` say what they hold, and `var` is gone.
