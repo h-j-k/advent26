@@ -60,10 +60,6 @@ in it. A contradiction between statements raises an error.
         assert row == {name: Fraction(1)}, f"{name} is not fixed by the statements"
         return rhs
 
-    def located(text: str, name: str) -> str:
-        x, y = position(text, name)
-        return f"{x},{y}"
-
 ~example
     position("A is at 1,2\nB is +4,+2 from A\nC is between A and B", "C") == (3, 3)
 
@@ -75,12 +71,14 @@ in it. A contradiction between statements raises an error.
 The SHOVEL's position, as `x,y`.
 
     def solve_part1(text: str) -> str:
-        return located(text, "SHOVEL")
+        x, y = position(text, "SHOVEL")
+        return f"{x},{y}"
 
 ##Part 2
 
     def solve_part2(text: str) -> str:
-        return located(text, "X")
+        x, y = position(text, "X")
+        return f"{x},{y}"
 
 ---
 
