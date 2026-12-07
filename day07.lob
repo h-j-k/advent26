@@ -28,35 +28,30 @@ Gaussian elimination over exact fractions solves the equations. Each solved
 row keeps only its own name, so a name is fixed when its row has nothing else
 in it. A contradiction between statements raises an error.
 
+    def _without(coeffs, rhs, var, row, row_rhs):
+        factor = coeffs[var]
+        combined = dict(coeffs)
+        for k, val in row.items():
+            combined[k] = combined.get(k, 0) - factor * val
+        combined = {k: v for k, v in combined.items() if v and k != var}
+        return combined, (rhs[0] - factor * row_rhs[0], rhs[1] - factor * row_rhs[1])
+
     def solve(text: str) -> dict[str, tuple[dict[str, Fraction], tuple[Fraction, Fraction]]]:
         pivots = {}
         for coeffs, rhs in equations(text):
             for var in [v for v in coeffs if v in pivots]:
-                c = coeffs.pop(var)
-                row, row_rhs = pivots[var]
-                for k, val in row.items():
-                    if k != var:
-                        coeffs[k] = coeffs.get(k, 0) - c * val
-                rhs = (rhs[0] - c * row_rhs[0], rhs[1] - c * row_rhs[1])
-            coeffs = {k: v for k, v in coeffs.items() if v}
+                coeffs, rhs = _without(coeffs, rhs, var, *pivots[var])
             if not coeffs:
                 if rhs != (0, 0):
                     raise ValueError("statements contradict each other")
                 continue
             var = min(coeffs)
-            c = coeffs[var]
-            row = {k: v / c for k, v in coeffs.items()}
-            row_rhs = (rhs[0] / c, rhs[1] / c)
+            scale = coeffs[var]
+            row = {k: v / scale for k, v in coeffs.items()}
+            row_rhs = (rhs[0] / scale, rhs[1] / scale)
             for other, (other_row, other_rhs) in pivots.items():
                 if var in other_row:
-                    f = other_row.pop(var)
-                    for k, val in row.items():
-                        if k != var:
-                            other_row[k] = other_row.get(k, 0) - f * val
-                    pivots[other] = (
-                        {k: v for k, v in other_row.items() if v},
-                        (other_rhs[0] - f * row_rhs[0], other_rhs[1] - f * row_rhs[1]),
-                    )
+                    pivots[other] = _without(other_row, other_rhs, var, row, row_rhs)
             pivots[var] = (row, row_rhs)
         return pivots
 
