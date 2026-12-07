@@ -1,60 +1,96 @@
 #Day07
 
-##Positions
+##Equations
 
-Each statement either places a name at coordinates, puts it an offset from
-another name, or puts it midway between two names. Positions are filled in
-from the names already known, in both directions, until nothing new resolves.
-A midpoint is only used when it lands on whole coordinates.
+Each statement is one linear equation on the positions. `is at` fixes a name,
+`is ±dx,±dy from` ties two names by a fixed offset, and `is between` makes a
+name the midpoint of two others, so twice its position equals their sum.
 
     import re
-    from collections import defaultdict
+    from fractions import Fraction
 
     AT = re.compile(r"^(\w+) is at (-?\d+),(-?\d+)$")
     OFFSET = re.compile(r"^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$")
     BETWEEN = re.compile(r"^(\w+) is between (\w+) and (\w+)$")
 
-    def positions(text: str) -> dict[str, set[tuple[int, int]]]:
-        facts = []
+    def equations(text: str):
         for line in text.splitlines():
             if m := AT.match(line):
-                facts.append(("at", m[1], (int(m[2]), int(m[3]))))
+                yield {m[1]: Fraction(1)}, (Fraction(m[2]), Fraction(m[3]))
             elif m := OFFSET.match(line):
-                facts.append(("offset", m[1], (int(m[2]), int(m[3])), m[4]))
+                yield {m[1]: Fraction(1), m[4]: Fraction(-1)}, (Fraction(m[2]), Fraction(m[3]))
             elif m := BETWEEN.match(line):
-                facts.append(("between", m[1], m[2], m[3]))
-        known: dict[str, set[tuple[int, int]]] = defaultdict(set)
-        for fact in facts:
-            if fact[0] == "at":
-                known[fact[1]].add(fact[2])
-        changed = True
-        while changed:
-            changed = False
-            for fact in facts:
-                if fact[0] == "offset":
-                    _, x, (dx, dy), y = fact
-                    for px, py in list(known[y]):
-                        changed |= _add(known[x], (px + dx, py + dy))
-                    for px, py in list(known[x]):
-                        changed |= _add(known[y], (px - dx, py - dy))
-                elif fact[0] == "between":
-                    _, x, a, b = fact
-                    for ax, ay in list(known[a]):
-                        for bx, by in list(known[b]):
-                            if (ax + bx) % 2 == 0 and (ay + by) % 2 == 0:
-                                changed |= _add(known[x], ((ax + bx) // 2, (ay + by) // 2))
-        return known
+                yield {m[1]: Fraction(2), m[2]: Fraction(-1), m[3]: Fraction(-1)}, (Fraction(0), Fraction(0))
 
-    def _add(points: set, point: tuple[int, int]) -> bool:
-        if point in points:
-            return False
-        points.add(point)
-        return True
+##Position
+
+Gaussian elimination over exact fractions solves the equations. Each solved
+row keeps only its own name, so a name is fixed when its row has nothing else
+in it. A contradiction between statements raises an error.
+
+    def solve(text: str) -> dict[str, tuple[dict[str, Fraction], tuple[Fraction, Fraction]]]:
+        pivots = {}
+        for coeffs, rhs in equations(text):
+            for var in [v for v in coeffs if v in pivots]:
+                c = coeffs.pop(var)
+                row, row_rhs = pivots[var]
+                for k, val in row.items():
+                    if k != var:
+                        coeffs[k] = coeffs.get(k, 0) - c * val
+                rhs = (rhs[0] - c * row_rhs[0], rhs[1] - c * row_rhs[1])
+            coeffs = {k: v for k, v in coeffs.items() if v}
+            if not coeffs:
+                if rhs != (0, 0):
+                    raise ValueError("statements contradict each other")
+                continue
+            var = min(coeffs)
+            c = coeffs[var]
+            row = {k: v / c for k, v in coeffs.items()}
+            row_rhs = (rhs[0] / c, rhs[1] / c)
+            for other, (other_row, other_rhs) in pivots.items():
+                if var in other_row:
+                    f = other_row.pop(var)
+                    for k, val in row.items():
+                        if k != var:
+                            other_row[k] = other_row.get(k, 0) - f * val
+                    pivots[other] = (
+                        {k: v for k, v in other_row.items() if v},
+                        (other_rhs[0] - f * row_rhs[0], other_rhs[1] - f * row_rhs[1]),
+                    )
+            pivots[var] = (row, row_rhs)
+        return pivots
+
+    def position(text: str, name: str) -> tuple[Fraction, Fraction]:
+        row, rhs = solve(text)[name]
+        assert row == {name: Fraction(1)}, f"{name} is not fixed by the statements"
+        return rhs
+
+    def located(text: str, name: str) -> str:
+        x, y = position(text, name)
+        return f"{x},{y}"
+
+~example
+    position("A is at 1,2\nB is +4,+2 from A\nC is between A and B", "C") == (3, 3)
+
+~example
+    position("B is between A and C\nA is at 0,0\nC is at 10,4", "B") == (5, 2)
 
 ##Part 1
 
-The SHOVEL's position, written as `x,y`.
+The SHOVEL's position, as `x,y`.
 
     def solve_part1(text: str) -> str:
-        (x, y), = positions(text)["SHOVEL"]
-        return f"{x},{y}"
+        return located(text, "SHOVEL")
+
+##Part 2
+
+    def solve_part2(text: str) -> str:
+        return located(text, "X")
+
+---
+
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
+#References
+    #Checks
