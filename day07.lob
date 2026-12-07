@@ -23,10 +23,24 @@ others, so twice its position equals their sum.
                 case _:
                     raise ValueError(f"unrecognised statement: {line}")
 
-##Position
+The midpoint of two anchored points is their average. The offset between the
+anchors is doubled, so the midpoint is whole.
 
-Gaussian elimination over exact fractions solves the equations. A name is fixed
-when its solved row contains nothing else. A contradiction raises an error.
+~property midpoint_of_anchors
+    @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
+    def _(ax, ay, dx, dy):
+        text = f"A is at {ax},{ay}\nB is at {ax + 2 * dx},{ay + 2 * dy}\nC is between A and B"
+        assert position(text, "C") == (ax + dx, ay + dy)
+
+An offset places a name at its base plus the offset.
+
+~property offset_from_base
+    @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
+    def _(ax, ay, dx, dy):
+        text = f"A is at {ax},{ay}\nB is {dx:+d},{dy:+d} from A"
+        assert position(text, "B") == (ax + dx, ay + dy)
+
+##Elimination
 
 `_without` removes one name from a row by subtracting the multiple of a solved
 row that cancels it. It leaves its inputs unchanged and needs the name to be in
@@ -39,6 +53,31 @@ the row.
             remaining[other_name] = remaining.get(other_name, 0) - factor * weight
         remaining = {key: coefficient for key, coefficient in remaining.items() if coefficient and key != name}
         return remaining, (rhs[0] - factor * pivot_rhs[0], rhs[1] - factor * pivot_rhs[1])
+
+`_without` leaves its inputs unchanged, so the solver can reuse the pivot rows.
+
+~property without_leaves_inputs_unchanged
+    @given(a=st.integers(-5, 5), b=st.integers(-5, 5), c=st.integers(-5, 5), p=st.integers(-5, 5), q=st.integers(-5, 5))
+    def _(a, b, c, p, q):
+        coefficients = {"A": Fraction(a), "B": Fraction(b), "C": Fraction(c)}
+        pivot_row = {"A": Fraction(1), "B": Fraction(p)}
+        before = (dict(coefficients), dict(pivot_row))
+        _without(coefficients, (Fraction(q), Fraction(0)), "A", pivot_row, (Fraction(0), Fraction(q)))
+        assert (coefficients, pivot_row) == before
+
+`_without` needs the name to be in the row, and raises `KeyError` otherwise.
+
+~property without_needs_the_name
+    @given(name=st.sampled_from(["B", "C", "D"]))
+    def _(name):
+        import pytest
+        with pytest.raises(KeyError):
+            _without({"A": Fraction(1)}, (Fraction(0), Fraction(0)), name, {"A": Fraction(1)}, (Fraction(0), Fraction(0)))
+
+##Solve
+
+Gaussian elimination over exact fractions solves the equations. A name is fixed
+when its solved row contains nothing else. A contradiction raises an error.
 
 `solve` keeps each solved row free of other solved names. A new equation is
 reduced against them, scaled so its own name has coefficient 1, then substituted
@@ -76,49 +115,12 @@ is `(2, 1)`.
 ~example
     position("B is between A and C\nA is at 0,0\nC is +10,+4 from A", "B") == (5, 2)
 
-The midpoint of two anchored points is their average. The offset between the
-anchors is doubled, so the midpoint is whole.
-
-~property midpoint_of_anchors
-    @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
-    def _(ax, ay, dx, dy):
-        text = f"A is at {ax},{ay}\nB is at {ax + 2 * dx},{ay + 2 * dy}\nC is between A and B"
-        assert position(text, "C") == (ax + dx, ay + dy)
-
 Statement order never changes the answer, since elimination order doesn't matter.
 
 ~property order_does_not_matter
     @given(order=st.permutations(["A is at 0,0", "B is +4,+2 from A", "C is between A and B", "D is -2,+1 from C"]))
     def _(order):
         assert position("\n".join(order), "D") == (0, 2)
-
-An offset places a name at its base plus the offset.
-
-~property offset_from_base
-    @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
-    def _(ax, ay, dx, dy):
-        text = f"A is at {ax},{ay}\nB is {dx:+d},{dy:+d} from A"
-        assert position(text, "B") == (ax + dx, ay + dy)
-
-`_without` leaves its inputs unchanged, so the solver can reuse the pivot rows.
-
-~property without_leaves_inputs_unchanged
-    @given(a=st.integers(-5, 5), b=st.integers(-5, 5), c=st.integers(-5, 5), p=st.integers(-5, 5), q=st.integers(-5, 5))
-    def _(a, b, c, p, q):
-        coefficients = {"A": Fraction(a), "B": Fraction(b), "C": Fraction(c)}
-        pivot_row = {"A": Fraction(1), "B": Fraction(p)}
-        before = (dict(coefficients), dict(pivot_row))
-        _without(coefficients, (Fraction(q), Fraction(0)), "A", pivot_row, (Fraction(0), Fraction(q)))
-        assert (coefficients, pivot_row) == before
-
-`_without` needs the name to be in the row, and raises `KeyError` otherwise.
-
-~property without_needs_the_name
-    @given(name=st.sampled_from(["B", "C", "D"]))
-    def _(name):
-        import pytest
-        with pytest.raises(KeyError):
-            _without({"A": Fraction(1)}, (Fraction(0), Fraction(0)), name, {"A": Fraction(1)}, (Fraction(0), Fraction(0)))
 
 ##Part 1
 
