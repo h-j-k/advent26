@@ -2,9 +2,9 @@
 
 ##Equations
 
-Each statement is one linear equation on the positions. `is at` fixes a name,
-`is ±dx,±dy from` ties two names by a fixed offset, and `is between` makes a
-name the midpoint of two others, so twice its position equals their sum.
+Each statement is one linear equation. `is at` fixes a name, `is ±dx,±dy from`
+ties two names by an offset, and `is between` makes a name the midpoint of two
+others, so twice its position equals their sum.
 
     from fractions import Fraction
 
@@ -24,13 +24,12 @@ name the midpoint of two others, so twice its position equals their sum.
 
 ##Position
 
-Gaussian elimination over exact fractions solves the equations. Each solved
-row keeps only its own name, so a name is fixed when its row has nothing else
-in it. A contradiction between statements raises an error.
+Gaussian elimination over exact fractions solves the equations. A name is fixed
+when its solved row contains nothing else. A contradiction raises an error.
 
-`_without` removes one name from a row. It subtracts the multiple of a solved
-row that cancels that name, and returns new dictionaries rather than changing
-its inputs. The name must already be in the row.
+`_without` removes one name from a row by subtracting the multiple of a solved
+row that cancels it. It leaves its inputs unchanged and needs the name to be in
+the row.
 
     def _without(coefficients, rhs, name, pivot_row, pivot_rhs):
         factor = coefficients[name]
@@ -40,11 +39,11 @@ its inputs. The name must already be in the row.
         remaining = {key: coefficient for key, coefficient in remaining.items() if coefficient and key != name}
         return remaining, (rhs[0] - factor * pivot_rhs[0], rhs[1] - factor * pivot_rhs[1])
 
-`solve` keeps every solved row free of other solved names. Each new equation is
-reduced against the solved rows, scaled so its own name has coefficient 1, and
-then substituted into the older rows. For `A is at 0,0`, `B is at 4,2` and
-`C is between A and B`, the first two equations solve `A` and `B`, and the third
-reduces to `2C = (4, 2)`, so `C` is `(2, 1)`.
+`solve` keeps each solved row free of other solved names. A new equation is
+reduced against them, scaled so its own name has coefficient 1, then substituted
+into the older rows. For `A is at 0,0`, `B is at 4,2` and `C is between A and B`,
+`A` and `B` are solved directly, and the third reduces to `2C = (4, 2)`, so `C`
+is `(2, 1)`.
 
     def solve(text: str) -> dict[str, tuple[dict[str, Fraction], tuple[Fraction, Fraction]]]:
         pivots = {}
@@ -76,8 +75,8 @@ reduces to `2C = (4, 2)`, so `C` is `(2, 1)`.
 ~example
     position("B is between A and C\nA is at 0,0\nC is at 10,4", "B") == (5, 2)
 
-The midpoint of any two anchored points lands at their average, whatever the
-anchors are. The offset between the anchors is doubled so the midpoint is whole.
+The midpoint of two anchored points is their average. The offset between the
+anchors is doubled, so the midpoint is whole.
 
 ~property midpoint_of_anchors
     @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
@@ -85,15 +84,14 @@ anchors are. The offset between the anchors is doubled so the midpoint is whole.
         text = f"A is at {ax},{ay}\nB is at {ax + 2 * dx},{ay + 2 * dy}\nC is between A and B"
         assert position(text, "C") == (ax + dx, ay + dy)
 
-The order of the statements never changes the answer, because elimination
-order should not matter.
+Statement order never changes the answer, since elimination order doesn't matter.
 
 ~property order_does_not_matter
     @given(order=st.permutations(["A is at 0,0", "B is +4,+2 from A", "C is between A and B", "D is -2,+1 from C"]))
     def _(order):
         assert position("\n".join(order), "D") == (0, 2)
 
-An offset places a name at its base plus the offset, with a sign on each number.
+An offset places a name at its base plus the offset.
 
 ~property offset_from_base
     @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
