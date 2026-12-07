@@ -31,6 +31,8 @@ colour.
     def _(barcode):
         assert min_instructions(barcode) == 1
 
+Repeating a pattern costs no more instructions than the pattern itself.
+
 ~property repeated_pattern_bound
     @given(pattern=st.text(alphabet="rgbv?", min_size=1, max_size=6), repeats=st.integers(min_value=1, max_value=5))
     def _(pattern, repeats):

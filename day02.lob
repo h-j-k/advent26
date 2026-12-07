@@ -23,6 +23,8 @@ Steps from `pos` to the next waypoint of the given colour. A waypoint of the sam
         assert 1 <= d <= 6
         assert (pos + d - COLORS.index(colour)) % 6 == 0
 
+Matching the distance is the same as stepping forward until the colour appears.
+
 ~property matches_walk
     @given(pos=st.integers(min_value=-50, max_value=50), colour=st.sampled_from(COLORS))
     def _(pos, colour):
@@ -43,6 +45,8 @@ Steps from `pos` to the next waypoint of the given colour. A waypoint of the sam
 
     def solve_part1(program: str) -> int:
         return travel(program)
+
+The puzzle's sample program totals 16.
 
 ~example
     solve_part1("obbvb") == 16
