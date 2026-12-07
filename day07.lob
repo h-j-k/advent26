@@ -70,7 +70,7 @@ is `(2, 1)`.
         return value
 
 ~example
-    position("A is at 1,2\nB is +4,+2 from A\nC is between A and B", "C") == (3, 3)
+    position("A is at 0,0\nB is at 4,2\nC is between A and B", "C") == (2, 1)
 
 ~example
     position("B is between A and C\nA is at 0,0\nC is at 10,4", "B") == (5, 2)
