@@ -32,13 +32,13 @@ in it. A contradiction between statements raises an error.
 row that cancels that name, and returns new dictionaries rather than changing
 its inputs. The name must already be in the row.
 
-    def _without(coeffs, rhs, var, row, row_rhs):
-        factor = coeffs[var]
-        combined = dict(coeffs)
-        for k, val in row.items():
-            combined[k] = combined.get(k, 0) - factor * val
-        combined = {k: v for k, v in combined.items() if v and k != var}
-        return combined, (rhs[0] - factor * row_rhs[0], rhs[1] - factor * row_rhs[1])
+    def _without(coefficients, rhs, name, pivot_row, pivot_rhs):
+        factor = coefficients[name]
+        remaining = dict(coefficients)
+        for other_name, weight in pivot_row.items():
+            remaining[other_name] = remaining.get(other_name, 0) - factor * weight
+        remaining = {key: coefficient for key, coefficient in remaining.items() if coefficient and key != name}
+        return remaining, (rhs[0] - factor * pivot_rhs[0], rhs[1] - factor * pivot_rhs[1])
 
 `solve` keeps every solved row free of other solved names. Each new equation is
 reduced against the solved rows, scaled so its own name has coefficient 1, and
@@ -48,27 +48,27 @@ reduces to `2C = (4, 2)`, so `C` is `(2, 1)`.
 
     def solve(text: str) -> dict[str, tuple[dict[str, Fraction], tuple[Fraction, Fraction]]]:
         pivots = {}
-        for coeffs, rhs in equations(text):
-            for var in [v for v in coeffs if v in pivots]:
-                coeffs, rhs = _without(coeffs, rhs, var, *pivots[var])
-            if not coeffs:
+        for coefficients, rhs in equations(text):
+            for name in [n for n in coefficients if n in pivots]:
+                coefficients, rhs = _without(coefficients, rhs, name, *pivots[name])
+            if not coefficients:
                 if rhs != (0, 0):
                     raise ValueError("statements contradict each other")
                 continue
-            var = min(coeffs)
-            scale = coeffs[var]
-            row = {k: v / scale for k, v in coeffs.items()}
-            row_rhs = (rhs[0] / scale, rhs[1] / scale)
-            for other, (other_row, other_rhs) in pivots.items():
-                if var in other_row:
-                    pivots[other] = _without(other_row, other_rhs, var, row, row_rhs)
-            pivots[var] = (row, row_rhs)
+            pivot = min(coefficients)
+            scale = coefficients[pivot]
+            pivot_row = {n: c / scale for n, c in coefficients.items()}
+            pivot_rhs = (rhs[0] / scale, rhs[1] / scale)
+            for solved_name, (solved_row, solved_rhs) in pivots.items():
+                if pivot in solved_row:
+                    pivots[solved_name] = _without(solved_row, solved_rhs, pivot, pivot_row, pivot_rhs)
+            pivots[pivot] = (pivot_row, pivot_rhs)
         return pivots
 
     def position(text: str, name: str) -> tuple[Fraction, Fraction]:
-        row, rhs = solve(text)[name]
-        assert row == {name: Fraction(1)}, f"{name} is not fixed by the statements"
-        return rhs
+        pivot_row, value = solve(text)[name]
+        assert pivot_row == {name: Fraction(1)}, f"{name} is not fixed by the statements"
+        return value
 
 ~example
     position("A is at 1,2\nB is +4,+2 from A\nC is between A and B", "C") == (3, 3)
