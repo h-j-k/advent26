@@ -4,7 +4,12 @@ Breadth-first search from a start state. Yields each newly reached state
 with the number of steps it took, expanding at most `max_steps` rounds.
 `None` means no bound.
 
-    def bfs(start, moves, max_steps: int | None):
+    from collections.abc import Callable, Iterable, Iterator
+    from typing import TypeVar
+
+    State = TypeVar("State")
+
+    def bfs(start: State, moves: Callable[[State], Iterable[State]], max_steps: int | None) -> Iterator[tuple[int, State]]:
         seen = {start}
         frontier = [start]
         steps = 0

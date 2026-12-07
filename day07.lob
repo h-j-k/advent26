@@ -6,9 +6,10 @@ Each statement is one linear equation. `is at` fixes a name, `is ±dx,±dy from`
 ties two names by an offset, and `is between` makes a name the midpoint of two
 others, so twice its position equals their sum.
 
+    from collections.abc import Iterator
     from fractions import Fraction
 
-    def equations(text: str):
+    def equations(text: str) -> Iterator[tuple[dict[str, Fraction], tuple[Fraction, Fraction]]]:
         for line in text.splitlines():
             match line.split():
                 case [name, "is", "at", coords]:
@@ -31,7 +32,7 @@ when its solved row contains nothing else. A contradiction raises an error.
 row that cancels it. It leaves its inputs unchanged and needs the name to be in
 the row.
 
-    def _without(coefficients, rhs, name, pivot_row, pivot_rhs):
+    def _without(coefficients, rhs, name, pivot_row, pivot_rhs) -> tuple[dict[str, Fraction], tuple[Fraction, Fraction]]:
         factor = coefficients[name]
         remaining = dict(coefficients)
         for other_name, weight in pivot_row.items():
