@@ -6,21 +6,21 @@ Each statement is one linear equation on the positions. `is at` fixes a name,
 `is ±dx,±dy from` ties two names by a fixed offset, and `is between` makes a
 name the midpoint of two others, so twice its position equals their sum.
 
-    import re
     from fractions import Fraction
-
-    AT = re.compile(r"^(\w+) is at (-?\d+),(-?\d+)$")
-    OFFSET = re.compile(r"^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$")
-    BETWEEN = re.compile(r"^(\w+) is between (\w+) and (\w+)$")
 
     def equations(text: str):
         for line in text.splitlines():
-            if m := AT.match(line):
-                yield {m[1]: Fraction(1)}, (Fraction(m[2]), Fraction(m[3]))
-            elif m := OFFSET.match(line):
-                yield {m[1]: Fraction(1), m[4]: Fraction(-1)}, (Fraction(m[2]), Fraction(m[3]))
-            elif m := BETWEEN.match(line):
-                yield {m[1]: Fraction(2), m[2]: Fraction(-1), m[3]: Fraction(-1)}, (Fraction(0), Fraction(0))
+            match line.split():
+                case [name, "is", "at", coords]:
+                    x, y = coords.split(",")
+                    yield {name: Fraction(1)}, (Fraction(x), Fraction(y))
+                case [name, "is", offset, "from", base]:
+                    dx, dy = offset.split(",")
+                    yield {name: Fraction(1), base: Fraction(-1)}, (Fraction(dx), Fraction(dy))
+                case [name, "is", "between", first, "and", second]:
+                    yield {name: Fraction(2), first: Fraction(-1), second: Fraction(-1)}, (Fraction(0), Fraction(0))
+                case _:
+                    raise ValueError(f"unrecognised statement: {line}")
 
 ##Position
 
