@@ -1,6 +1,6 @@
 #Day02
 
-Day 2 is a walk around a six-colour ring. Each step moves forward to the next waypoint of a given colour, and the file builds from one step up to the whole program. The distance rule is checked against a plain walk before any totals are used.
+Day 2 is a walk around a six-colour ring. The file works out the steps to the next waypoint of a colour, then sums them over the program. The distance rule is checked against a plain walk.
 
     from collections import Counter
 

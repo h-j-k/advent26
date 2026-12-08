@@ -4,7 +4,7 @@ Day 8 is a password built by repeatedly extending a seed string. The file never 
 
 ##Input
 
-The input is one seed and two parameters, one per line. `Settings` names each of them, so the parts never index into a
+The input is one seed and two parameters, one per line. #Settings names each of them, so the parts never index into a
 tuple.
 
     from typing import NamedTuple
