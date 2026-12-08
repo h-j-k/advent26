@@ -96,4 +96,6 @@ solutions as agentic-conscious project development, not as personal progress.
 - **Settings:** a named tuple replaces the three loose values.
 - **Seed rule:** a seed needs at least two letters. The code refuses shorter ones, and a
   property checks it.
+- **Essays:** every day opens with a short essay before its first section, as AGENTS.md
+  asks.
 - **Width:** 120 columns for code and prose.
