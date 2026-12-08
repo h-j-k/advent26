@@ -1,8 +1,7 @@
 #Checks
 
-Compares one day's solutions with the answers in `inputs/answers.json`, which is
-gitignored. A day with no puzzle input or no recorded answer is skipped, so a fresh
-clone still passes.
+Compares one day's solutions with the answers in `inputs/answers.json`, which is gitignored. A day with no puzzle input
+or no recorded answer is skipped, so a fresh clone still passes.
 
     import json
     import os

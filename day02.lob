@@ -6,8 +6,7 @@
 
 ##Distance
 
-Steps from `pos` to the next waypoint of the given colour. A waypoint of the same colour
-is a full cycle of 6, not zero.
+Steps from `pos` to the next waypoint of the given colour. A waypoint of the same colour is a full cycle of 6, not zero.
 
     def distance(pos: int, colour: str) -> int:
         return (COLORS.index(colour) - pos) % 6 or 6

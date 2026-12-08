@@ -1,7 +1,7 @@
 #BFS
 
-Breadth-first search from a start state. Yields each newly reached state with the number
-of steps it took, expanding at most `max_steps` rounds. `None` means no bound.
+Breadth-first search from a start state. Yields each newly reached state with the number of steps it took, expanding at
+most `max_steps` rounds. `None` means no bound.
 
 ##Search
 
@@ -10,7 +10,9 @@ of steps it took, expanding at most `max_steps` rounds. `None` means no bound.
 
     State = TypeVar("State")
 
-    def bfs(start: State, moves: Callable[[State], Iterable[State]], max_steps: int | None) -> Iterator[tuple[int, State]]:
+    def bfs(
+        start: State, moves: Callable[[State], Iterable[State]], max_steps: int | None
+    ) -> Iterator[tuple[int, State]]:
         seen = {start}
         frontier = [start]
         steps = 0
@@ -27,7 +29,12 @@ of steps it took, expanding at most `max_steps` rounds. `None` means no bound.
             frontier = next_frontier
 
 ~property more_steps_reach_more
-    @given(start=st.integers(min_value=0, max_value=16), a=st.integers(min_value=1, max_value=16), b=st.integers(min_value=1, max_value=16), n=st.integers(min_value=0, max_value=5))
+    @given(
+        start=st.integers(min_value=0, max_value=16),
+        a=st.integers(min_value=1, max_value=16),
+        b=st.integers(min_value=1, max_value=16),
+        n=st.integers(min_value=0, max_value=5),
+    )
     def _(start, a, b, n):
         moves = lambda x: [(x * a) % 17, (x + b) % 17]
         def reached(k):
@@ -35,7 +42,11 @@ of steps it took, expanding at most `max_steps` rounds. `None` means no bound.
         assert reached(n) <= reached(n + 1)
 
 ~property matches_reference
-    @given(start=st.integers(min_value=0, max_value=16), a=st.integers(min_value=1, max_value=16), b=st.integers(min_value=1, max_value=16))
+    @given(
+        start=st.integers(min_value=0, max_value=16),
+        a=st.integers(min_value=1, max_value=16),
+        b=st.integers(min_value=1, max_value=16),
+    )
     def _(start, a, b):
         from collections import deque
         moves = lambda x: [(x * a) % 17, (x + b) % 17]
