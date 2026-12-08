@@ -54,3 +54,9 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - **Shared solve:** both axes share coefficients, so one elimination handles both, with a pair on the right-hand side.
 - **Parsing:** `match` on each line's words replaced the regexes, since the words read like the statements and an unknown line now raises.
 - **Names:** `name`, `pivot` and `remaining` say what they hold, and `var` is gone.
+
+## Day 08
+- **Tracing:** each position is traced back to the seed rather than building the string.
+- **Step count:** a closed form finds the step, with one correction, instead of a search loop.
+- **Settings:** a named tuple replaces the three loose values.
+- **Seed rule:** a seed needs at least two letters. The code refuses shorter ones, and a property checks it.
