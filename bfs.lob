@@ -1,8 +1,7 @@
 #BFS
 
-Breadth-first search from a start state. Yields each newly reached state
-with the number of steps it took, expanding at most `max_steps` rounds.
-`None` means no bound.
+Breadth-first search from a start state. Yields each newly reached state with the number
+of steps it took, expanding at most `max_steps` rounds. `None` means no bound.
 
 ##Search
 

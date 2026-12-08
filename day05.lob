@@ -2,8 +2,8 @@
 
 ##Buttons
 
-Applies one button to the displayed value. Digits append, or replace a
-starting zero. `*`, `/`, `->`, `oct` and `bksp` act on the whole value.
+Applies one button to the displayed value. Digits append, or replace a starting zero.
+`*`, `/`, `->`, `oct` and `bksp` act on the whole value.
 
     def press(button: str, value: int) -> int:
         body = button[1:-1]
@@ -22,9 +22,9 @@ starting zero. `*`, `/`, `->`, `oct` and `bksp` act on the whole value.
 
 ##Reachable
 
-Every distinct value reachable from zero in at most `max_presses` presses,
-where a press producing a value above `limit` does nothing. `None` means no
-bound. Found with the breadth-first search in #BFS.
+Every distinct value reachable from zero in at most `max_presses` presses, where a press
+producing a value above `limit` does nothing. `None` means no bound. Found with the
+breadth-first search in #BFS.
 
     def reachable(text: str, max_presses: int | None, limit: int | None) -> set[int]:
         buttons = text.split()

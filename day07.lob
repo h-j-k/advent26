@@ -2,9 +2,9 @@
 
 ##Equations
 
-Each statement is one linear equation. `is at` fixes a name, `is ±dx,±dy from`
-ties two names by an offset, and `is between` makes a name the midpoint of two
-others, so twice its position equals their sum.
+Each statement is one linear equation. `is at` fixes a name, `is ±dx,±dy from` ties two
+names by an offset, and `is between` makes a name the midpoint of two others, so twice
+its position equals their sum.
 
     from collections.abc import Iterator
     from fractions import Fraction
@@ -23,8 +23,8 @@ others, so twice its position equals their sum.
                 case _:
                     raise ValueError(f"unrecognised statement: {line}")
 
-The midpoint of two anchored points is their average. The offset between the
-anchors is doubled, so the midpoint is whole.
+The midpoint of two anchored points is their average. The offset between the anchors is
+doubled, so the midpoint is whole.
 
 ~property midpoint_of_anchors
     @given(ax=st.integers(-50, 50), ay=st.integers(-50, 50), dx=st.integers(-50, 50), dy=st.integers(-50, 50))
@@ -42,9 +42,8 @@ An offset places a name at its base plus the offset.
 
 ##Elimination
 
-`_without` removes one name from a row by subtracting the multiple of a solved
-row that cancels it. It leaves its inputs unchanged and needs the name to be in
-the row.
+`_without` removes one name from a row by subtracting the multiple of a solved row that
+cancels it. It leaves its inputs unchanged and needs the name to be in the row.
 
     def _without(coefficients, rhs, name, pivot_row, pivot_rhs) -> tuple[dict[str, Fraction], tuple[Fraction, Fraction]]:
         factor = coefficients[name]
@@ -76,14 +75,13 @@ the row.
 
 ##Solve
 
-Gaussian elimination over exact fractions solves the equations. A name is fixed
-when its solved row contains nothing else. A contradiction raises an error.
+Gaussian elimination over exact fractions solves the equations. A name is fixed when its
+solved row contains nothing else. A contradiction raises an error.
 
-`solve` keeps each solved row free of other solved names. A new equation is
-reduced against them, scaled so its own name has coefficient 1, then substituted
-into the older rows. For `A is at 0,0`, `B is at 4,2` and `C is between A and B`,
-`A` and `B` are solved directly, and the third reduces to `2C = (4, 2)`, so `C`
-is `(2, 1)`.
+`solve` keeps each solved row free of other solved names. A new equation is reduced
+against them, scaled so its own name has coefficient 1, then substituted into the older
+rows. For `A is at 0,0`, `B is at 4,2` and `C is between A and B`, `A` and `B` are
+solved directly, and the third reduces to `2C = (4, 2)`, so `C` is `(2, 1)`.
 
     def solve(text: str) -> dict[str, tuple[dict[str, Fraction], tuple[Fraction, Fraction]]]:
         pivots = {}

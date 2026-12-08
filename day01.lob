@@ -1,10 +1,10 @@
 #Day01
 
-Advent of Code 2026, day 1. Part 1 asks for the three IDs that appear most
-often in the list, and the product of those three IDs. Counting is the
-whole job: build a frequency table of the IDs, take the three most common,
-and multiply them. The puzzle's worked example has 57 appearing six times,
-43 five times and 76 four times, giving 57 × 43 × 76 = 186276.
+Advent of Code 2026, day 1. Part 1 asks for the three IDs that appear most often in the
+list, and the product of those three IDs. Counting is the whole job: build a frequency
+table of the IDs, take the three most common, and multiply them. The puzzle's worked
+example has 57 appearing six times, 43 five times and 76 four times, giving 57 × 43 × 76
+= 186276.
 
     import math
     from collections import Counter

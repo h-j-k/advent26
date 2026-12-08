@@ -2,8 +2,8 @@
 
 ##Input
 
-The input is one seed and two parameters, one per line. `Settings` names
-each of them, so the parts never index into a tuple.
+The input is one seed and two parameters, one per line. `Settings` names each of them,
+so the parts never index into a tuple.
 
     from typing import NamedTuple
 
@@ -23,11 +23,11 @@ The sample parses to its seed and its two parameters.
 
 ##Tracing
 
-The extended string never needs building. Step N appends a reversed copy of
-positions N to 2N-1, so the letter at any position can be traced back to an
-earlier position until it lands inside the seed. The number of steps before a
-position is about the square root of twice its position, so tracing is
-O(√p), where p is the position, and stays fast for large positions.
+The extended string never needs building. Step N appends a reversed copy of positions N
+to 2N-1, so the letter at any position can be traced back to an earlier position until
+it lands inside the seed. The number of steps before a position is about the square root
+of twice its position, so tracing is O(√p), where p is the position, and stays fast for
+large positions.
 
     from math import isqrt
 
@@ -49,15 +49,16 @@ O(√p), where p is the position, and stays fast for large positions.
 ~example
     password(Settings("abcde", 60, 8)) == "dceacbed"
 
-The letters of the extension are always letters of the seed, since every step only copies.
+The letters of the extension are always letters of the seed, since every step only
+copies.
 
 ~property letters_come_from_seed
     @given(position=st.integers(min_value=1, max_value=10**15))
     def _(position):
         assert letter_at("hwsvcdtg", position) in "hwsvcdtg"
 
-Tracing a position back agrees with building the string step by step, for any
-seed of two or more letters.
+Tracing a position back agrees with building the string step by step, for any seed of
+two or more letters.
 
 ~property matches_direct_extension
     @given(seed=st.text(alphabet="abcdefgh", min_size=2, max_size=10), position=st.integers(min_value=1, max_value=300))

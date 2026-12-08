@@ -1,10 +1,16 @@
 # Advent of Code 2026: working log
 
-> Should I use AI to solve Advent of Code puzzles? No. If you send a friend to the gym on your behalf, would you expect to get stronger? Advent of Code puzzles are designed to be interesting for humans to solve - no consideration is made for whether AI can or cannot solve a puzzle. If you want practice prompting an AI, there are almost certainly better exercises elsewhere designed with that in mind.
+> Should I use AI to solve Advent of Code puzzles? No. If you send a friend to the gym
+> on your behalf, would you expect to get stronger? Advent of Code puzzles are designed
+> to be interesting for humans to solve - no consideration is made for whether AI can or
+> cannot solve a puzzle. If you want practice prompting an AI, there are almost
+> certainly better exercises elsewhere designed with that in mind.
 >
 > — [Advent of Code FAQ](https://adventofcode.com/2026/about#faq_ai)
 
-The solutions are written with the help of Claude Code, and the larger aim is to explore the notlob tooling. Read the solutions as agentic-conscious project development, not as personal progress.
+The solutions are written with the help of Claude Code, and the larger aim is to explore
+the notlob tooling. Read the solutions as agentic-conscious project development, not as
+personal progress.
 
 ## Setup
 - Project scaffolded with `notlob init` (Python binding).
@@ -12,51 +18,84 @@ The solutions are written with the help of Claude Code, and the larger aim is to
 - Created this `JOURNAL.md` to log decisions as we go.
 
 ## Day 01
-- **Naming:** Counter keys are `k`. I first used `id_` to avoid shadowing the built-in `id`, then changed it to `k` because that's what a Counter key is.
-- **Products:** `math.prod` over a generator replaces indexing into intermediate lists, and single-use variables are inlined.
+- **Naming:** Counter keys are `k`. I first used `id_` to avoid shadowing the built-in
+  `id`, then changed it to `k` because that's what a Counter key is.
+- **Products:** `math.prod` over a generator replaces indexing into intermediate lists,
+  and single-use variables are inlined.
 
 ## Day 02
-- **Shared functions:** Part 1 and part 2 both needed the same calculation, so it moved out of the parts into one shared function rather than being copied into each.
-- **New section:** That function got its own `##Distance` subheading, so it reads as a shared helper rather than part of part 1. The part labels were prose only before, so they now have subheadings too.
-- **Shared walk:** the step-through logic was repeated across the parts, so it moved into one shared function under its own `##Travel` section.
-- **Counters:** a Counter's subtraction drops exhausted entries on its own, so the manual decrement and delete were removed.
+- **Shared functions:** Part 1 and part 2 both needed the same calculation, so it moved
+  out of the parts into one shared function rather than being copied into each.
+- **New section:** That function got its own `##Distance` subheading, so it reads as a
+  shared helper rather than part of part 1. The part labels were prose only before, so
+  they now have subheadings too.
+- **Shared walk:** the step-through logic was repeated across the parts, so it moved
+  into one shared function under its own `##Travel` section.
+- **Counters:** a Counter's subtraction drops exhausted entries on its own, so the
+  manual decrement and delete were removed.
 
 ## Day 03
 - **Naming:** the two points in a pair are `p1` and `p2`, instead of `p` and `q`.
-- **Shared search:** both parts run one search and differ by a single argument, so the smallest change was a flag rather than a second function.
-- **Return value:** the shared helper returns the count directly, since nothing needs the individual squares, which removes a step from both parts.
+- **Shared search:** both parts run one search and differ by a single argument, so the
+  smallest change was a flag rather than a second function.
+- **Return value:** the shared helper returns the count directly, since nothing needs
+  the individual squares, which removes a step from both parts.
 
 ## Day 04
-- **Shared search:** both parts use one minimum-period search, so the parts differ only in how the input is read.
-- **Early exit:** the search stops at the first conflicting colour instead of scanning every position, which keeps it fast on the longer input.
-- **Slot matching:** `match` handles empty slots with a `None` case and conflicts with a guarded case, replacing an `if`/`elif`.
+- **Shared search:** both parts use one minimum-period search, so the parts differ only
+  in how the input is read.
+- **Early exit:** the search stops at the first conflicting colour instead of scanning
+  every position, which keeps it fast on the longer input.
+- **Slot matching:** `match` handles empty slots with a `None` case and conflicts with a
+  guarded case, replacing an `if`/`elif`.
 
 ## Day 05
-- **Argument order:** `press(button, value)` puts the operation first, like Python's `map(func, iterable)`.
-- **Branch order:** digits go last, as the catch-all, since `int()` fails on operator forms.
-- **Shared search:** part 1 is the same search stopped after three rounds, so one fix covers both.
-- **Bounds:** `int | None` replaces `float` infinity, since presses and limit are whole numbers.
-- **Names:** `value`, `button` and `result` name the loop's roles, and `nxt` became `next_frontier`, since it holds the next round's frontier rather than just "the next thing".
+- **Argument order:** `press(button, value)` puts the operation first, like Python's
+  `map(func, iterable)`.
+- **Branch order:** digits go last, as the catch-all, since `int()` fails on operator
+  forms.
+- **Shared search:** part 1 is the same search stopped after three rounds, so one fix
+  covers both.
+- **Bounds:** `int | None` replaces `float` infinity, since presses and limit are whole
+  numbers.
+- **Names:** `value`, `button` and `result` name the loop's roles, and `nxt` became
+  `next_frontier`, since it holds the next round's frontier rather than just "the next
+  thing".
 
 ## Day 06
-- **Shared search:** Day 5 and Day 6 both needed the same breadth-first search, so it moved into its own module rather than being copied into both days.
-- **Similar shapes:** the grid placement looked like Day 3's cell mapping, but notlob shares code by concept, not by shape. The inputs differ, so it stays in Day 6.
-- **Names:** `from_adjacent` replaces `from_other`, since it measures from the adjacent corner.
+- **Shared search:** Day 5 and Day 6 both needed the same breadth-first search, so it
+  moved into its own module rather than being copied into both days.
+- **Similar shapes:** the grid placement looked like Day 3's cell mapping, but notlob
+  shares code by concept, not by shape. The inputs differ, so it stays in Day 6.
+- **Names:** `from_adjacent` replaces `from_other`, since it measures from the adjacent
+  corner.
 
 ## Halfway review
-- **Answers:** every day's recorded answers sit in one ignored file, and each day's tests compare against them. Day 1 needed a parser because its solver takes numbers rather than text.
-- **Results:** a check returns one boolean per part, so a failure says which part is wrong.
-- **Properties:** where a rule should hold for any input, a property states it instead of an example. Day 2's distance always lands between 1 and 6, Day 4's barcode bounds always hold, Day 3's two counting modes never disagree in the wrong direction, and the shared search never loses a state as the limit grows.
-- **Links:** prose links to its own sections and to the shared search, so the links survive rendering.
+- **Answers:** every day's recorded answers sit in one ignored file, and each day's
+  tests compare against them. Day 1 needed a parser because its solver takes numbers
+  rather than text.
+- **Results:** a check returns one boolean per part, so a failure says which part is
+  wrong.
+- **Properties:** where a rule should hold for any input, a property states it instead
+  of an example. Day 2's distance always lands between 1 and 6, Day 4's barcode bounds
+  always hold, Day 3's two counting modes never disagree in the wrong direction, and the
+  shared search never loses a state as the limit grows.
+- **Links:** prose links to its own sections and to the shared search, so the links
+  survive rendering.
 
 ## Day 07
-- **Method:** the statements form one linear system, solved exactly over fractions, since propagating known positions stalls on unknowns.
-- **Shared solve:** both axes share coefficients, so one elimination handles both, with a pair on the right-hand side.
-- **Parsing:** `match` on each line's words replaced the regexes, since the words read like the statements and an unknown line now raises.
+- **Method:** the statements form one linear system, solved exactly over fractions,
+  since propagating known positions stalls on unknowns.
+- **Shared solve:** both axes share coefficients, so one elimination handles both, with
+  a pair on the right-hand side.
+- **Parsing:** `match` on each line's words replaced the regexes, since the words read
+  like the statements and an unknown line now raises.
 - **Names:** `name`, `pivot` and `remaining` say what they hold, and `var` is gone.
 
 ## Day 08
 - **Tracing:** each position is traced back to the seed rather than building the string.
-- **Step count:** a closed form finds the step, with one correction, instead of a search loop.
+- **Step count:** a closed form finds the step, with one correction, instead of a search
+  loop.
 - **Settings:** a named tuple replaces the three loose values.
-- **Seed rule:** a seed needs at least two letters. The code refuses shorter ones, and a property checks it.
+- **Seed rule:** a seed needs at least two letters. The code refuses shorter ones, and a
+  property checks it.
