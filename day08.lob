@@ -1,0 +1,102 @@
+#Day08
+
+##Input
+
+The input is one seed and two parameters, one per line. `Settings` names
+each of them, so the parts never index into a tuple.
+
+    from typing import NamedTuple
+
+    class Settings(NamedTuple):
+        seed: str
+        start: int
+        length: int
+
+    def parse_settings(text: str) -> Settings:
+        fields = dict(line.split(": ") for line in text.splitlines())
+        return Settings(fields["Seed"], int(fields["Password start"]), int(fields["Password length"]))
+
+The sample parses to its seed and its two parameters.
+
+~example
+    parse_settings("Seed: abcde\nPassword start: 60\nPassword length: 8") == Settings("abcde", 60, 8)
+
+##Tracing
+
+The extended string never needs building. Step N appends a reversed copy of
+positions N to 2N-1, so the letter at any position can be traced back to an
+earlier position until it lands inside the seed. The number of steps before a
+position is about the square root of twice its position, so tracing is O(√p)
+and stays fast for large positions.
+
+    from math import isqrt
+
+    def letter_at(seed: str, position: int) -> str:
+        if len(seed) < 2:
+            raise ValueError("tracing needs a seed of at least two letters")
+        seed_length = len(seed)
+        while position > seed_length:
+            step = (isqrt(8 * (position - seed_length) + 1) - 1) // 2
+            if seed_length + step * (step + 1) // 2 < position:
+                step += 1
+            offset = position - (seed_length + (step - 1) * step // 2)
+            position = 2 * step - offset
+        return seed[position - 1]
+
+    def password(settings: Settings) -> str:
+        return "".join(letter_at(settings.seed, settings.start + i) for i in range(settings.length))
+
+~example
+    password(Settings("abcde", 60, 8)) == "dceacbed"
+
+The letters of the extension are always letters of the seed, since every step only copies.
+
+~property letters_come_from_seed
+    @given(position=st.integers(min_value=1, max_value=10**15))
+    def _(position):
+        assert letter_at("hwsvcdtg", position) in "hwsvcdtg"
+
+Tracing a position back agrees with building the string step by step, for any
+seed of two or more letters.
+
+~property matches_direct_extension
+    @given(seed=st.text(alphabet="abcdefgh", min_size=2, max_size=10), position=st.integers(min_value=1, max_value=300))
+    def _(seed, position):
+        full, n = seed, 1
+        while len(full) < 300:
+            full += full[n - 1:2 * n - 1][::-1]
+            n += 1
+        assert letter_at(seed, position) == full[position - 1]
+
+Short seeds are refused, rather than left to loop forever.
+
+~property short_seed_is_refused
+    @given(seed=st.text(alphabet="abc", max_size=1))
+    def _(seed):
+        import pytest
+        with pytest.raises(ValueError):
+            letter_at(seed, 1)
+
+##Part 1
+
+The password at the start given in the input.
+
+    def solve_part1(text: str) -> str:
+        return password(parse_settings(text))
+
+~example
+    solve_part1("Seed: abcde\nPassword start: 60\nPassword length: 8") == "dceacbed"
+
+##Part 2
+
+    def solve_part2(text: str) -> str:
+        settings = parse_settings(text)
+        return password(settings._replace(start=settings.start + 10**14))
+
+---
+
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
+#References
+    #Checks
