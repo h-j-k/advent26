@@ -1,6 +1,7 @@
 #Day01
 
-Day 1 is about counting. The input is a list of IDs, and each part multiplies three values chosen from a frequency table. The file reads the input once, then gives each part its own section.
+Day 1 is about counting. The input is a list of IDs, and each part multiplies three values chosen from a frequency
+table. The file reads the input once, then gives each part its own section.
 
 ##Input
 

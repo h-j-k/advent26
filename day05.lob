@@ -1,6 +1,7 @@
 #Day05
 
-Day 5 is a calculator whose buttons act on a number. The file builds up one press at a time, then searches every value reachable from zero. Each part sums the reachable values under the rules the puzzle sets.
+Day 5 is a calculator whose buttons act on a number. The file builds up one press at a time, then searches every value
+reachable from zero. Each part sums the reachable values under the rules the puzzle sets.
 
 ##Buttons
 

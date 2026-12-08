@@ -1,6 +1,7 @@
 #Day07
 
-Day 7 is a set of statements that place named points on a plane. Each statement is one linear equation, so the file collects them into a system and solves it exactly with fractions, rather than walking through them in order.
+Day 7 is a set of statements that place named points on a plane. Each statement is one linear equation, so the file
+collects them into a system and solves it exactly with fractions, rather than walking through them in order.
 
 ##Equations
 

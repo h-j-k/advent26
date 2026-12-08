@@ -1,6 +1,7 @@
 #Day03
 
-Day 3 is a grid of trees, and the job is counting squares whose corners are all trees. The file first turns the grid into coordinates, then counts squares. Properties check the counts against a brute-force search on small grids.
+Day 3 is a grid of trees, and the job is counting squares whose corners are all trees. The file first turns the grid
+into coordinates, then counts squares. Properties check the counts against a brute-force search on small grids.
 
 ##Trees
 

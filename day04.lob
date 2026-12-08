@@ -1,6 +1,8 @@
 #Day04
 
-Day 4 is about printer barcodes with unknown positions. The job is finding the fewest instructions that can print each barcode, where the instruction count is the length of a repeating pattern. The parts apply the same rule to the barcodes in the input, and the properties pin down its bounds.
+Day 4 is about printer barcodes with unknown positions. The job is finding the fewest instructions that can print each
+barcode, where the instruction count is the length of a repeating pattern. The parts apply the same rule to the barcodes
+in the input, and the properties pin down its bounds.
 
 ##Barcodes
 

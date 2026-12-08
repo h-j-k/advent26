@@ -1,6 +1,7 @@
 #Day08
 
-Day 8 is a password built by repeatedly extending a seed string. The file never builds the full string. It traces each wanted position back to the seed.
+Day 8 is a password built by repeatedly extending a seed string. The file never builds the full string. It traces each
+wanted position back to the seed.
 
 ##Input
 

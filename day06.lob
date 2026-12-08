@@ -1,6 +1,7 @@
 #Day06
 
-Day 6 is a grid of lights joined by wires. The file builds the wire graph, measures steps from known lights, and uses those steps to locate lights on the grid. A breadth-first search finds the steps.
+Day 6 is a grid of lights joined by wires. The file builds the wire graph, measures steps from known lights, and uses
+those steps to locate lights on the grid. A breadth-first search finds the steps.
 
 ##Wires
 
