@@ -1,8 +1,8 @@
 #Day01
 
-Advent of Code 2026, day 1. Part 1 asks for the three IDs that appear most often in the list, and the product of those
-three IDs. Counting is the whole job: build a frequency table of the IDs, take the three most common, and multiply them.
-The puzzle's worked example has 57 appearing six times, 43 five times and 76 four times, giving 57 × 43 × 76 = 186276.
+##Input
+
+The input is a list of IDs, read as whitespace-separated integers.
 
     import math
     from collections import Counter
@@ -10,13 +10,19 @@ The puzzle's worked example has 57 appearing six times, 43 five times and 76 fou
     def read_ids(text: str) -> list[int]:
         return [int(x) for x in text.split()]
 
+##Part 1
+
+Part 1 asks for the three IDs that appear most often in the list, and the product of those three IDs. Counting is the
+whole job: build a frequency table of the IDs, take the three most common, and multiply them. The puzzle's worked
+example has 57 appearing six times, 43 five times and 76 four times, giving 57 × 43 × 76 = 186276.
+
     def solve_part1(text: str) -> int:
         return math.prod(k for k, _ in Counter(read_ids(text)).most_common(3))
 
 ~example
     solve_part1("57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76") == 186276
 
-Part 2.
+##Part 2
 
     def solve_part2(text: str) -> int:
         return math.prod(k for k, _ in sorted(Counter(read_ids(text)).items(), key=lambda kv: kv[1])[:3])
