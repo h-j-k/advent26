@@ -3,6 +3,9 @@
 Breadth-first search from a start state. Yields each newly reached state with the number of steps it took, expanding at
 most `max_steps` rounds. `None` means no bound.
 
+~example
+    {s: n for n, s in bfs(0, lambda x: [x + 1], 2)} == {0: 0, 1: 1, 2: 2}
+
 ##Search
 
     from collections.abc import Callable, Iterable, Iterator
