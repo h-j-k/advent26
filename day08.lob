@@ -26,8 +26,8 @@ The sample parses to its seed and its two parameters.
 The extended string never needs building. Step N appends a reversed copy of
 positions N to 2N-1, so the letter at any position can be traced back to an
 earlier position until it lands inside the seed. The number of steps before a
-position is about the square root of twice its position, so tracing is O(√p)
-and stays fast for large positions.
+position is about the square root of twice its position, so tracing is
+O(√p), where p is the position, and stays fast for large positions.
 
     from math import isqrt
 
