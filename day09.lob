@@ -323,24 +323,25 @@ A repaired board is a fixed point: filling its tiles back in and repairing again
             filled = ["".join(repaired[Cell(r, c)] for c in range(4)) for r in range(4)]
             assert repair(filled) == repaired
 
-##Part 1
+##Printing
 
 Each deduced trace costs its print time, multiplied by a position factor of 1 plus its row, plus 1000 times its column.
 Obstructions and undeduced tiles cost nothing.
 The column weight is a thousand times the row weight, so the sum is dominated by where traces sit to the right.
 
-    def total_print(shapes: dict[Cell, str]) -> int:
+    def board_print_time(shapes: dict[Cell, str]) -> int:
         return sum(
             SHAPES[shape].time * (1 + row + 1000 * col)
             for (row, col), shape in shapes.items()
             if shape in SHAPES
         )
 
-    def print_time(board: list[str]) -> int:
-        return total_print(deduce(board))
+##Part 1
+
+Part 1 prices only what deduction alone can fix, so it does not run the repair search.
 
     def solve_part1(text: str) -> int:
-        return print_time(text.split())
+        return board_print_time(deduce(text.split()))
 
 ~example
     solve_part1("...#..\n......\nF...F.\nL..7..\n......\n...#..") == 290521
@@ -357,7 +358,7 @@ The column weight is a thousand times the row weight, so the sum is dominated by
 ##Part 2
 
     def solve_part2(text: str) -> int:
-        return total_print(repair(text.split()))
+        return board_print_time(repair(text.split()))
 
 ---
 
