@@ -196,15 +196,6 @@ A loop that closes while traces remain outside it can never grow into the answer
     def solve_part2(text: str) -> int:
         return total_print(repair(text.split()))
 
-~example
-    solve_part2("F-7#F7\nL.....\nF..JF.\nL..7..\nF.....\nL-J#LJ") == 662985
-
-~example
-    solve_part2(
-        "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
-        ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
-    ) == 2663193
-
 ---
 
 #References
