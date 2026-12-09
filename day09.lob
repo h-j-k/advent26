@@ -248,37 +248,6 @@ Repair starts from what deduction fixed and only adds tiles, so a repaired board
         if repaired is not None:
             assert all(repaired[cell] == shape for cell, shape in fixed.items())
 
-##Part 1
-
-Each deduced trace costs its print time, multiplied by a position factor of 1 plus its row, plus 1000 times its column.
-Obstructions and undeduced tiles cost nothing.
-The column weight is a thousand times the row weight, so the sum is dominated by where traces sit to the right.
-
-    def total_print(shapes: dict[Cell, str]) -> int:
-        return sum(
-            SHAPES[shape].time * (1 + row + 1000 * col)
-            for (row, col), shape in shapes.items()
-            if shape in SHAPES
-        )
-
-    def print_time(board: list[str]) -> int:
-        return total_print(deduce(board))
-
-    def solve_part1(text: str) -> int:
-        return print_time(text.split())
-
-~example
-    solve_part1("...#..\n......\nF...F.\nL..7..\n......\n...#..") == 290521
-
-~example
-    solve_part1("F-7\n|#|\nL-J") == 50104
-
-~example
-    solve_part1(
-        "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
-        ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
-    ) == 1853455
-
 Masks combine with OR, so the mask of some shapes is the union of their directions.
 
 ~property mask_of_is_union
@@ -354,6 +323,37 @@ A repaired board is a fixed point: filling its tiles back in and repairing again
             filled = ["".join(repaired[Cell(r, c)] for c in range(4)) for r in range(4)]
             assert repair(filled) == repaired
 
+##Part 1
+
+Each deduced trace costs its print time, multiplied by a position factor of 1 plus its row, plus 1000 times its column.
+Obstructions and undeduced tiles cost nothing.
+The column weight is a thousand times the row weight, so the sum is dominated by where traces sit to the right.
+
+    def total_print(shapes: dict[Cell, str]) -> int:
+        return sum(
+            SHAPES[shape].time * (1 + row + 1000 * col)
+            for (row, col), shape in shapes.items()
+            if shape in SHAPES
+        )
+
+    def print_time(board: list[str]) -> int:
+        return total_print(deduce(board))
+
+    def solve_part1(text: str) -> int:
+        return print_time(text.split())
+
+~example
+    solve_part1("...#..\n......\nF...F.\nL..7..\n......\n...#..") == 290521
+
+~example
+    solve_part1("F-7\n|#|\nL-J") == 50104
+
+~example
+    solve_part1(
+        "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
+        ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
+    ) == 1853455
+
 ##Part 2
 
     def solve_part2(text: str) -> int:
@@ -361,5 +361,9 @@ A repaired board is a fixed point: filling its tiles back in and repairing again
 
 ---
 
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
 #References
     #Cells
+    #Checks
