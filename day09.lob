@@ -11,17 +11,23 @@ Each trace shape connects to two directions. An obstruction connects to none, an
 Directions are names rather than offsets, so the table reads like the puzzle. Two tiles check each other through
 `OPPOSITE`: a tile that connects `up` needs its neighbour to connect `down`.
 
-    PIPES = {
-        "|": {"up", "down"},
-        "-": {"left", "right"},
-        "F": {"down", "right"},
-        "7": {"down", "left"},
-        "L": {"up", "right"},
-        "J": {"up", "left"},
-    }
-    PRINT_TIME = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
-    OPPOSITE = {"up": "down", "down": "up", "left": "right", "right": "left"}
+    from typing import NamedTuple
+
     STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
+    OPPOSITE = {d: e for d, (r, c) in STEPS.items() for e, (s, t) in STEPS.items() if (s, t) == (-r, -c)}
+
+    class Shape(NamedTuple):
+        dirs: set[str]
+        time: int
+
+    SHAPES = {
+        "|": Shape({"up", "down"}, 2),
+        "-": Shape({"left", "right"}, 3),
+        "F": Shape({"down", "right"}, 5),
+        "7": Shape({"down", "left"}, 7),
+        "L": Shape({"up", "right"}, 11),
+        "J": Shape({"up", "left"}, 13),
+    }
 
 ##Deduce
 
@@ -36,12 +42,12 @@ guess is refused. Fixing one tile can tighten its neighbours, which is why the p
         for name, (dr, dc) in STEPS.items():
             neighbour = (cell[0] + dr, cell[1] + dc)
             if neighbour not in cells:
-                if name in PIPES[shape]:
+                if name in SHAPES[shape].dirs:
                     return False
             elif neighbour in known:
                 other = known[neighbour]
-                back = other in PIPES and OPPOSITE[name] in PIPES[other]
-                if (name in PIPES[shape]) != back:
+                back = other in SHAPES and OPPOSITE[name] in SHAPES[other].dirs
+                if (name in SHAPES[shape].dirs) != back:
                     return False
         return True
 
@@ -50,7 +56,7 @@ guess is refused. Fixing one tile can tighten its neighbours, which is why the p
         while progress:
             progress = False
             for cell in list(open_cells):
-                options = [shape for shape in PIPES if fits(shape, cell, known, cells)]
+                options = [shape for shape in SHAPES if fits(shape, cell, known, cells)]
                 if not options:
                     raise ValueError("no shape fits")
                 if len(options) == 1:
@@ -77,9 +83,9 @@ Obstructions and undeduced tiles cost nothing.
 
     def total_print(shapes: dict[tuple[int, int], str]) -> int:
         return sum(
-            PRINT_TIME[shape] * (1 + r + 1000 * c)
+            SHAPES[shape].time * (1 + r + 1000 * c)
             for (r, c), shape in shapes.items()
-            if shape in PRINT_TIME
+            if shape in SHAPES
         )
 
     def print_time(board: list[str]) -> int:
@@ -110,8 +116,8 @@ half-built path is never counted.
 
     def walk(known: dict[tuple[int, int], str], start: tuple[int, int]) -> int | None:
         prev, cell, count = None, start, 0
-        while known.get(cell) in PIPES:
-            ahead = [(cell[0] + STEPS[d][0], cell[1] + STEPS[d][1]) for d in PIPES[known[cell]]]
+        while known.get(cell) in SHAPES:
+            ahead = [(cell[0] + STEPS[d][0], cell[1] + STEPS[d][1]) for d in SHAPES[known[cell]].dirs]
             nxt = ahead[0] if prev is None else next(p for p in ahead if p != prev)
             count += 1
             prev, cell = cell, nxt
@@ -122,7 +128,7 @@ half-built path is never counted.
 Connections are stored as bitmasks, so a link is tested with one `&` rather than a scan over shapes.
 
     BIT = {"up": 1, "down": 2, "left": 4, "right": 8}
-    MASK = {shape: sum(BIT[d] for d in dirs) for shape, dirs in PIPES.items()}
+    MASK = {shape: sum(BIT[d] for d in SHAPES[shape].dirs) for shape in SHAPES}
 
     def mask_of(shapes: list[str]) -> int:
         mask = 0
@@ -155,10 +161,10 @@ A loop that closes while traces remain outside it can never grow into the answer
         except ValueError:
             return None
         if not open_cells:
-            start = next(p for p, shape in known.items() if shape in PIPES)
+            start = next(p for p, shape in known.items() if shape in SHAPES)
             return known if walk(known, start) == total else None
-        options = {p: [s for s in PIPES if fits(s, p, known, cells)] for p in open_cells}
-        masks = {p: MASK[s] for p, s in known.items() if s in PIPES}
+        options = {p: [s for s in SHAPES if fits(s, p, known, cells)] for p in open_cells}
+        masks = {p: MASK[s] for p, s in known.items() if s in SHAPES}
         masks |= {p: mask_of(options[p]) for p in open_cells}
         if not connected(masks):
             return None
