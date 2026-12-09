@@ -8,6 +8,9 @@ their print time.
 
 Each trace shape connects to two directions. An obstruction connects to none, and neither does the edge of the board.
 
+Directions are names rather than offsets, so the table reads like the puzzle. Two tiles check each other through
+`OPPOSITE`: a tile that connects `up` needs its neighbour to connect `down`.
+
     PIPES = {
         "|": {"up", "down"},
         "-": {"left", "right"},
@@ -25,6 +28,9 @@ Each trace shape connects to two directions. An obstruction connects to none, an
 A damaged tile can take a shape only if it agrees with every neighbour: it connects toward a neighbour exactly when that
 neighbour connects back. The edge counts as an obstruction, and an undamaged neighbour that isn't known yet places no
 constraint. Shapes are fixed one at a time until none can be added.
+
+The check runs both ways on purpose: a tile may not connect to a neighbour that does not connect back, so a one-sided
+guess is refused. Fixing one tile can tighten its neighbours, which is why the pass repeats until nothing changes.
 
     def fits(shape: str, cell: tuple[int, int], known: dict[tuple[int, int], str], cells: set[tuple[int, int]]) -> bool:
         for name, (dr, dc) in STEPS.items():
@@ -97,7 +103,10 @@ Obstructions and undeduced tiles cost nothing.
 ##Repair
 
 Backtracking fills the open tiles, most constrained first. A guess is dropped as soon as it closes a loop that misses
-some traces.
+some traces. Picking the tile with the fewest options first means a wrong guess fails after few steps.
+
+A loop only has a length once it closes. A path that reaches an open tile or an obstruction returns `None`, so a
+half-built path is never counted.
 
     def walk(known: dict[tuple[int, int], str], start: tuple[int, int]) -> int | None:
         prev, cell, count = None, start, 0
@@ -110,6 +119,8 @@ some traces.
                 return count
         return None
 
+Connections are stored as bitmasks, so a link is tested with one `&` rather than a scan over shapes.
+
     BIT = {"up": 1, "down": 2, "left": 4, "right": 8}
     MASK = {shape: sum(BIT[d] for d in dirs) for shape, dirs in PIPES.items()}
 
@@ -118,6 +129,9 @@ some traces.
         for shape in shapes:
             mask |= MASK[shape]
         return mask
+
+Every trace must stay reachable through links that are still possible. If not, no completion of this guess forms one
+loop, so it is dropped before the search goes deeper.
 
     def connected(masks: dict[tuple[int, int], int]) -> bool:
         start = next(iter(masks))
@@ -130,6 +144,8 @@ some traces.
                     seen.add(nxt)
                     stack.append(nxt)
         return len(seen) == len(masks)
+
+A loop that closes while traces remain outside it can never grow into the answer, so the search skips that guess.
 
     def search(
         known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set, total: int
