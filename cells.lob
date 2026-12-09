@@ -3,11 +3,32 @@
 A board position, named so that code reads `cell.row` and `cell.col` rather than indexing a tuple. It is still a tuple
 underneath, so it hashes and compares like one.
 
+A direction is one of four offsets, and each is a bit, so a set of them fits in one int. Stepping a cell in a direction
+gives its neighbour, and `OPPOSITE` is the step back, so two neighbouring tiles can check each other.
+
+    from enum import IntEnum
     from typing import NamedTuple
+
+    class Direction(IntEnum):
+        UP = 1
+        DOWN = 2
+        LEFT = 4
+        RIGHT = 8
+
+    OFFSET = {Direction.UP: (-1, 0), Direction.DOWN: (1, 0), Direction.LEFT: (0, -1), Direction.RIGHT: (0, 1)}
+    OPPOSITE = {d: next(e for e in Direction if OFFSET[e] == (-OFFSET[d][0], -OFFSET[d][1])) for d in Direction}
+    DIRECTIONS = tuple(Direction)
 
     class Cell(NamedTuple):
         row: int
         col: int
 
+        def step(self, direction: Direction) -> "Cell":
+            dr, dc = OFFSET[direction]
+            return Cell(self.row + dr, self.col + dc)
+
 ~example
-    Cell(1, 2).col == 2
+    Cell(1, 2).step(Direction.DOWN) == Cell(2, 2)
+
+~example
+    OPPOSITE[Direction.UP] is Direction.DOWN

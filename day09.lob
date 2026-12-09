@@ -8,27 +8,22 @@ their print time.
 
 Each trace shape connects to two directions. An obstruction connects to none, and neither does the edge of the board.
 
-Directions are names rather than offsets, so the table reads like the puzzle. Two tiles check each other through
-`OPPOSITE`: a tile that connects `up` needs its neighbour to connect `down`.
-
-A board position is a `Cell`, so the code reads `cell.row` rather than `cell[0]`.
+A shape is the set of `Direction`s it connects, from #Cells, plus its print time. `fits` compares that set against each
+neighbour.
 
     from typing import NamedTuple
 
-    STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
-    OPPOSITE = {name: other for name, (dr, dc) in STEPS.items() for other, step in STEPS.items() if step == (-dr, -dc)}
-
     class Shape(NamedTuple):
-        dirs: set[str]
+        dirs: set[Direction]
         time: int
 
     SHAPES = {
-        "|": Shape({"up", "down"}, 2),
-        "-": Shape({"left", "right"}, 3),
-        "F": Shape({"down", "right"}, 5),
-        "7": Shape({"down", "left"}, 7),
-        "L": Shape({"up", "right"}, 11),
-        "J": Shape({"up", "left"}, 13),
+        "|": Shape({Direction.UP, Direction.DOWN}, 2),
+        "-": Shape({Direction.LEFT, Direction.RIGHT}, 3),
+        "F": Shape({Direction.DOWN, Direction.RIGHT}, 5),
+        "7": Shape({Direction.DOWN, Direction.LEFT}, 7),
+        "L": Shape({Direction.UP, Direction.RIGHT}, 11),
+        "J": Shape({Direction.UP, Direction.LEFT}, 13),
     }
 
 ##Deduce
@@ -41,19 +36,24 @@ The check runs both ways on purpose: a tile may not connect to a neighbour that 
 guess is refused. Fixing one tile can tighten its neighbours, which is why the pass repeats until nothing changes.
 
     def fits(shape: str, cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> bool:
-        for name, (dr, dc) in STEPS.items():
-            neighbour = Cell(cell.row + dr, cell.col + dc)
+        for direction in DIRECTIONS:
+            neighbour = cell.step(direction)
             if neighbour not in cells:
-                if name in SHAPES[shape].dirs:
+                if direction in SHAPES[shape].dirs:
                     return False
             elif neighbour in known:
                 other = known[neighbour]
-                back = other in SHAPES and OPPOSITE[name] in SHAPES[other].dirs
-                if (name in SHAPES[shape].dirs) != back:
+                back = other in SHAPES and OPPOSITE[direction] in SHAPES[other].dirs
+                if (direction in SHAPES[shape].dirs) != back:
                     return False
         return True
 
-    def propagate(known: dict[Cell, str], open_cells: list[Cell], cells: set) -> None:
+    def check_fixed(known: dict[Cell, str], cells: set[Cell]) -> None:
+        for cell, shape in known.items():
+            if shape in SHAPES and not fits(shape, cell, known, cells):
+                raise ValueError("fixed tiles disagree")
+
+    def propagate(known: dict[Cell, str], open_cells: list[Cell], cells: set[Cell]) -> None:
         progress = True
         while progress:
             progress = False
@@ -69,14 +69,127 @@ guess is refused. Fixing one tile can tighten its neighbours, which is why the p
     def deduce(board: list[str]) -> dict[Cell, str]:
         cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
         known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
+        check_fixed(known, cells)
         propagate(known, sorted(cells - known.keys()), cells)
         return known
 
-~example
-    deduce(["...#..", "......", "F...F.", "L..7..", "......", "...#.."])[(0, 0)] == "F"
+Tiles fixed in the input are checked against each other first, since propagation only tests open tiles. Propagation
+only ever adds tiles, so it must stop. What can still go wrong is a fixed tile that disagrees with a
+neighbour, so the property below checks that every link is mutual, and that a board is either deduced or refused.
+
+~property deductions_are_mutual
+    @given(rows=st.lists(st.text(alphabet="#.|-FJ7L", min_size=4, max_size=4), min_size=4, max_size=4))
+    def _(rows):
+        cells = {Cell(row, col) for row, line in enumerate(rows) for col in range(len(line))}
+        try:
+            known = deduce(rows)
+        except ValueError:
+            return
+        for cell, shape in known.items():
+            if shape not in SHAPES:
+                continue
+            for direction in SHAPES[shape].dirs:
+                neighbour = cell.step(direction)
+                assert neighbour in cells and known.get(neighbour, ".") != "#"
+                if known.get(neighbour) in SHAPES:
+                    assert OPPOSITE[direction] in SHAPES[known[neighbour]].dirs
 
 ~example
-    deduce(["...#..", "......", "F...F.", "L..7..", "......", "...#.."])[(0, 1)] == "-"
+    deduce(["...#..", "......", "F...F.", "L..7..", "......", "...#.."])[Cell(0, 0)] == "F"
+
+~example
+    deduce(["...#..", "......", "F...F.", "L..7..", "......", "...#.."])[Cell(0, 1)] == "-"
+
+##Repair
+
+Backtracking fills the open tiles, most constrained first. A guess is dropped as soon as it closes a loop that misses
+some traces. Picking the tile with the fewest options first means a wrong guess fails after few steps.
+
+A loop only has a length once it closes. A path that reaches an open tile or an obstruction returns `None`, so a
+half-built path is never counted.
+
+    def walk(known: dict[Cell, str], start: Cell) -> int | None:
+        prev, cell, count = None, start, 0
+        while known.get(cell) in SHAPES:
+            ahead = [cell.step(direction) for direction in SHAPES[known[cell]].dirs]
+            nxt = ahead[0] if prev is None else next(ahead_cell for ahead_cell in ahead if ahead_cell != prev)
+            count += 1
+            prev, cell = cell, nxt
+            if cell == start:
+                return count
+        return None
+
+Connections are stored as bitmasks, so a link is tested with one `&` rather than a scan over shapes.
+
+    MASK = {shape: sum(direction for direction in SHAPES[shape].dirs) for shape in SHAPES}
+
+    def mask_of(shapes: list[str]) -> int:
+        mask = 0
+        for shape in shapes:
+            mask |= MASK[shape]
+        return mask
+
+Every trace must stay reachable through links that are still possible. If not, no completion of this guess forms one
+loop, so it is dropped before the search goes deeper.
+
+    def connected(masks: dict[Cell, int]) -> bool:
+        start = next(iter(masks))
+        seen, stack = {start}, [start]
+        while stack:
+            cell = stack.pop()
+            for direction in DIRECTIONS:
+                nxt = cell.step(direction)
+                linked = nxt in masks and masks[cell] & direction and masks[nxt] & OPPOSITE[direction]
+                if linked and nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        return len(seen) == len(masks)
+
+A loop that closes while traces remain outside it can never grow into the answer, so the search skips that guess.
+
+    def search(known: dict[Cell, str], open_cells: list[Cell], cells: set[Cell], total: int) -> dict | None:
+        try:
+            propagate(known, open_cells, cells)
+        except ValueError:
+            return None
+        if not open_cells:
+            traces = [cell for cell, shape in known.items() if shape in SHAPES]
+            return known if not traces or walk(known, traces[0]) == total else None
+        options = {cell: [shape for shape in SHAPES if fits(shape, cell, known, cells)] for cell in open_cells}
+        masks = {cell: MASK[shape] for cell, shape in known.items() if shape in SHAPES}
+        masks |= {cell: mask_of(options[cell]) for cell in open_cells}
+        if not connected(masks):
+            return None
+        cell = min(open_cells, key=lambda option_cell: len(options[option_cell]))
+        for shape in options[cell]:
+            trial = {**known, cell: shape}
+            loop = walk(trial, cell)
+            if loop is not None and loop != total:
+                continue
+            found = search(trial, [other for other in open_cells if other != cell], cells, total)
+            if found is not None:
+                return found
+        return None
+
+    def repair(board: list[str]) -> dict[Cell, str]:
+        cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
+        known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
+        total = sum(ch != "#" for row in board for ch in row)
+        check_fixed(known, cells)
+        return search(known, sorted(cells - known.keys()), cells, total)
+
+Repair only adds tiles to what deduction fixed, so a repaired board must agree with every deduced tile.
+
+~property repair_keeps_deductions
+    @given(rows=st.lists(st.text(alphabet="#.|-FJ7L", min_size=4, max_size=4), min_size=4, max_size=4))
+    def _(rows):
+        try:
+            fixed = deduce(rows)
+        except ValueError:
+            return
+        repaired = repair(rows)
+        if repaired is not None:
+            assert all(repaired[cell] == shape for cell, shape in fixed.items())
 
 ##Part 1
 
@@ -107,89 +220,6 @@ Obstructions and undeduced tiles cost nothing.
         "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
         ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
     ) == 1853455
-
-##Repair
-
-Backtracking fills the open tiles, most constrained first. A guess is dropped as soon as it closes a loop that misses
-some traces. Picking the tile with the fewest options first means a wrong guess fails after few steps.
-
-A loop only has a length once it closes. A path that reaches an open tile or an obstruction returns `None`, so a
-half-built path is never counted.
-
-    def walk(known: dict[Cell, str], start: Cell) -> int | None:
-        prev, cell, count = None, start, 0
-        while known.get(cell) in SHAPES:
-            ahead = [
-                Cell(cell.row + STEPS[direction][0], cell.col + STEPS[direction][1])
-                for direction in SHAPES[known[cell]].dirs
-            ]
-            nxt = ahead[0] if prev is None else next(ahead_cell for ahead_cell in ahead if ahead_cell != prev)
-            count += 1
-            prev, cell = cell, nxt
-            if cell == start:
-                return count
-        return None
-
-Connections are stored as bitmasks, so a link is tested with one `&` rather than a scan over shapes.
-
-    BIT = {"up": 1, "down": 2, "left": 4, "right": 8}
-    MASK = {shape: sum(BIT[direction] for direction in SHAPES[shape].dirs) for shape in SHAPES}
-
-    def mask_of(shapes: list[str]) -> int:
-        mask = 0
-        for shape in shapes:
-            mask |= MASK[shape]
-        return mask
-
-Every trace must stay reachable through links that are still possible. If not, no completion of this guess forms one
-loop, so it is dropped before the search goes deeper.
-
-    def connected(masks: dict[Cell, int]) -> bool:
-        start = next(iter(masks))
-        seen, stack = {start}, [start]
-        while stack:
-            cell = stack.pop()
-            for direction, (dr, dc) in STEPS.items():
-                nxt = Cell(cell.row + dr, cell.col + dc)
-                linked = nxt in masks and masks[cell] & BIT[direction] and masks[nxt] & BIT[OPPOSITE[direction]]
-                if linked and nxt not in seen:
-                    seen.add(nxt)
-                    stack.append(nxt)
-        return len(seen) == len(masks)
-
-A loop that closes while traces remain outside it can never grow into the answer, so the search skips that guess.
-
-    def search(
-        known: dict[Cell, str], open_cells: list[Cell], cells: set, total: int
-    ) -> dict | None:
-        try:
-            propagate(known, open_cells, cells)
-        except ValueError:
-            return None
-        if not open_cells:
-            start = next(cell for cell, shape in known.items() if shape in SHAPES)
-            return known if walk(known, start) == total else None
-        options = {cell: [shape for shape in SHAPES if fits(shape, cell, known, cells)] for cell in open_cells}
-        masks = {cell: MASK[shape] for cell, shape in known.items() if shape in SHAPES}
-        masks |= {cell: mask_of(options[cell]) for cell in open_cells}
-        if not connected(masks):
-            return None
-        cell = min(open_cells, key=lambda option_cell: len(options[option_cell]))
-        for shape in options[cell]:
-            trial = {**known, cell: shape}
-            loop = walk(trial, cell)
-            if loop is not None and loop != total:
-                continue
-            found = search(trial, [other for other in open_cells if other != cell], cells, total)
-            if found is not None:
-                return found
-        return None
-
-    def repair(board: list[str]) -> dict[Cell, str]:
-        cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
-        known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
-        total = sum(ch != "#" for row in board for ch in row)
-        return search(known, sorted(cells - known.keys()), cells, total)
 
 ##Part 2
 
