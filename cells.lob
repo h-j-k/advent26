@@ -4,7 +4,7 @@ A board position, named so that code reads `cell.row` and `cell.col` rather than
 underneath, so it hashes and compares like one.
 
 A direction is one of four offsets, and each is a bit, so a set of them fits in one int. Stepping a cell in a direction
-gives its neighbour, and `OPPOSITE` is the step back, so two neighbouring tiles can check each other.
+gives its neighbour, and #OPPOSITE is the step back, so two neighbouring tiles can check each other.
 
     from enum import IntEnum
     from typing import NamedTuple

@@ -157,7 +157,7 @@ a tile left open by deduction lands on the open tile at the chain's far end, whi
 last step. Connectivity then visits only the `frontier` of tiles deduction left open. Every chain ends on that frontier,
 so reaching the frontier reaches every chain, except a chain closed into a loop of its own. That loop can never join
 the rest, so `contract` refuses the board with `None`. Each portal also stores the direction back from its far end,
-which `TOWARD` reads off the chain's last step.
+which #TOWARD reads off the chain's last step.
 
     TOWARD = {offset: direction for direction, offset in OFFSET.items()}
 
