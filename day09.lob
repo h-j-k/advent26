@@ -11,7 +11,13 @@ Each trace shape connects to two directions. An obstruction connects to none, an
 Directions are names rather than offsets, so the table reads like the puzzle. Two tiles check each other through
 `OPPOSITE`: a tile that connects `up` needs its neighbour to connect `down`.
 
+A board position is a `Cell`, so the code reads `cell.row` rather than `cell[0]`.
+
     from typing import NamedTuple
+
+    class Cell(NamedTuple):
+        row: int
+        col: int
 
     STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
     OPPOSITE = {name: other for name, (dr, dc) in STEPS.items() for other, step in STEPS.items() if step == (-dr, -dc)}
@@ -38,9 +44,9 @@ constraint. Shapes are fixed one at a time until none can be added.
 The check runs both ways on purpose: a tile may not connect to a neighbour that does not connect back, so a one-sided
 guess is refused. Fixing one tile can tighten its neighbours, which is why the pass repeats until nothing changes.
 
-    def fits(shape: str, cell: tuple[int, int], known: dict[tuple[int, int], str], cells: set[tuple[int, int]]) -> bool:
+    def fits(shape: str, cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> bool:
         for name, (dr, dc) in STEPS.items():
-            neighbour = (cell[0] + dr, cell[1] + dc)
+            neighbour = Cell(cell.row + dr, cell.col + dc)
             if neighbour not in cells:
                 if name in SHAPES[shape].dirs:
                     return False
@@ -51,7 +57,7 @@ guess is refused. Fixing one tile can tighten its neighbours, which is why the p
                     return False
         return True
 
-    def propagate(known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set) -> None:
+    def propagate(known: dict[Cell, str], open_cells: list[Cell], cells: set) -> None:
         progress = True
         while progress:
             progress = False
@@ -64,9 +70,9 @@ guess is refused. Fixing one tile can tighten its neighbours, which is why the p
                     open_cells.remove(cell)
                     progress = True
 
-    def deduce(board: list[str]) -> dict[tuple[int, int], str]:
-        cells = {(row, col) for row, line in enumerate(board) for col in range(len(line))}
-        known = {(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
+    def deduce(board: list[str]) -> dict[Cell, str]:
+        cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
+        known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
         propagate(known, sorted(cells - known.keys()), cells)
         return known
 
@@ -81,7 +87,7 @@ guess is refused. Fixing one tile can tighten its neighbours, which is why the p
 Each deduced trace costs its print time, multiplied by a position factor of 1 plus its row, plus 1000 times its column.
 Obstructions and undeduced tiles cost nothing.
 
-    def total_print(shapes: dict[tuple[int, int], str]) -> int:
+    def total_print(shapes: dict[Cell, str]) -> int:
         return sum(
             SHAPES[shape].time * (1 + row + 1000 * col)
             for (row, col), shape in shapes.items()
@@ -114,11 +120,11 @@ some traces. Picking the tile with the fewest options first means a wrong guess 
 A loop only has a length once it closes. A path that reaches an open tile or an obstruction returns `None`, so a
 half-built path is never counted.
 
-    def walk(known: dict[tuple[int, int], str], start: tuple[int, int]) -> int | None:
+    def walk(known: dict[Cell, str], start: Cell) -> int | None:
         prev, cell, count = None, start, 0
         while known.get(cell) in SHAPES:
             ahead = [
-                (cell[0] + STEPS[direction][0], cell[1] + STEPS[direction][1])
+                Cell(cell.row + STEPS[direction][0], cell.col + STEPS[direction][1])
                 for direction in SHAPES[known[cell]].dirs
             ]
             nxt = ahead[0] if prev is None else next(ahead_cell for ahead_cell in ahead if ahead_cell != prev)
@@ -142,13 +148,13 @@ Connections are stored as bitmasks, so a link is tested with one `&` rather than
 Every trace must stay reachable through links that are still possible. If not, no completion of this guess forms one
 loop, so it is dropped before the search goes deeper.
 
-    def connected(masks: dict[tuple[int, int], int]) -> bool:
+    def connected(masks: dict[Cell, int]) -> bool:
         start = next(iter(masks))
         seen, stack = {start}, [start]
         while stack:
             cell = stack.pop()
             for direction, (dr, dc) in STEPS.items():
-                nxt = (cell[0] + dr, cell[1] + dc)
+                nxt = Cell(cell.row + dr, cell.col + dc)
                 linked = nxt in masks and masks[cell] & BIT[direction] and masks[nxt] & BIT[OPPOSITE[direction]]
                 if linked and nxt not in seen:
                     seen.add(nxt)
@@ -158,7 +164,7 @@ loop, so it is dropped before the search goes deeper.
 A loop that closes while traces remain outside it can never grow into the answer, so the search skips that guess.
 
     def search(
-        known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set, total: int
+        known: dict[Cell, str], open_cells: list[Cell], cells: set, total: int
     ) -> dict | None:
         try:
             propagate(known, open_cells, cells)
@@ -183,9 +189,9 @@ A loop that closes while traces remain outside it can never grow into the answer
                 return found
         return None
 
-    def repair(board: list[str]) -> dict[tuple[int, int], str]:
-        cells = {(row, col) for row, line in enumerate(board) for col in range(len(line))}
-        known = {(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
+    def repair(board: list[str]) -> dict[Cell, str]:
+        cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
+        known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
         total = sum(ch != "#" for row in board for ch in row)
         return search(known, sorted(cells - known.keys()), cells, total)
 
