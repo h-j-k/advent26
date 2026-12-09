@@ -26,14 +26,14 @@ A damaged tile can take a shape only if it agrees with every neighbour: it conne
 neighbour connects back. The edge counts as an obstruction, and an undamaged neighbour that isn't known yet places no
 constraint. Shapes are fixed one at a time until none can be added.
 
-    def fits(shape: str, pos: tuple[int, int], known: dict[tuple[int, int], str], cells: set[tuple[int, int]]) -> bool:
+    def fits(shape: str, cell: tuple[int, int], known: dict[tuple[int, int], str], cells: set[tuple[int, int]]) -> bool:
         for name, (dr, dc) in STEPS.items():
-            nbr = (pos[0] + dr, pos[1] + dc)
-            if nbr not in cells:
+            neighbour = (cell[0] + dr, cell[1] + dc)
+            if neighbour not in cells:
                 if name in PIPES[shape]:
                     return False
-            elif nbr in known:
-                other = known[nbr]
+            elif neighbour in known:
+                other = known[neighbour]
                 back = other in PIPES and OPPOSITE[name] in PIPES[other]
                 if (name in PIPES[shape]) != back:
                     return False
@@ -43,13 +43,13 @@ constraint. Shapes are fixed one at a time until none can be added.
         progress = True
         while progress:
             progress = False
-            for pos in list(open_cells):
-                options = [shape for shape in PIPES if fits(shape, pos, known, cells)]
+            for cell in list(open_cells):
+                options = [shape for shape in PIPES if fits(shape, cell, known, cells)]
                 if not options:
                     raise ValueError("no shape fits")
                 if len(options) == 1:
-                    known[pos] = options[0]
-                    open_cells.remove(pos)
+                    known[cell] = options[0]
+                    open_cells.remove(cell)
                     progress = True
 
     def deduce(board: list[str]) -> dict[tuple[int, int], str]:
@@ -100,13 +100,13 @@ Backtracking fills the open tiles, most constrained first. A guess is dropped as
 some traces.
 
     def walk(known: dict[tuple[int, int], str], start: tuple[int, int]) -> int | None:
-        prev, pos, count = None, start, 0
-        while known.get(pos) in PIPES:
-            ahead = [(pos[0] + STEPS[d][0], pos[1] + STEPS[d][1]) for d in PIPES[known[pos]]]
+        prev, cell, count = None, start, 0
+        while known.get(cell) in PIPES:
+            ahead = [(cell[0] + STEPS[d][0], cell[1] + STEPS[d][1]) for d in PIPES[known[cell]]]
             nxt = ahead[0] if prev is None else next(p for p in ahead if p != prev)
             count += 1
-            prev, pos = pos, nxt
-            if pos == start:
+            prev, cell = cell, nxt
+            if cell == start:
                 return count
         return None
 
@@ -123,10 +123,10 @@ some traces.
         start = next(iter(masks))
         seen, stack = {start}, [start]
         while stack:
-            pos = stack.pop()
+            cell = stack.pop()
             for d, (dr, dc) in STEPS.items():
-                nxt = (pos[0] + dr, pos[1] + dc)
-                if nxt in masks and nxt not in seen and masks[pos] & BIT[d] and masks[nxt] & BIT[OPPOSITE[d]]:
+                nxt = (cell[0] + dr, cell[1] + dc)
+                if nxt in masks and nxt not in seen and masks[cell] & BIT[d] and masks[nxt] & BIT[OPPOSITE[d]]:
                     seen.add(nxt)
                     stack.append(nxt)
         return len(seen) == len(masks)
@@ -146,13 +146,13 @@ some traces.
         masks |= {p: mask_of(options[p]) for p in open_cells}
         if not connected(masks):
             return None
-        pos = min(open_cells, key=lambda p: len(options[p]))
-        for shape in options[pos]:
-            trial = {**known, pos: shape}
-            loop = walk(trial, pos)
+        cell = min(open_cells, key=lambda p: len(options[p]))
+        for shape in options[cell]:
+            trial = {**known, cell: shape}
+            loop = walk(trial, cell)
             if loop is not None and loop != total:
                 continue
-            found = search(trial, [p for p in open_cells if p != pos], cells, total)
+            found = search(trial, [p for p in open_cells if p != cell], cells, total)
             if found is not None:
                 return found
         return None
