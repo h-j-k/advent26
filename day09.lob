@@ -14,7 +14,7 @@ Directions are names rather than offsets, so the table reads like the puzzle. Tw
     from typing import NamedTuple
 
     STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
-    OPPOSITE = {d: e for d, (r, c) in STEPS.items() for e, (s, t) in STEPS.items() if (s, t) == (-r, -c)}
+    OPPOSITE = {name: other for name, (dr, dc) in STEPS.items() for other, step in STEPS.items() if step == (-dr, -dc)}
 
     class Shape(NamedTuple):
         dirs: set[str]
@@ -65,8 +65,8 @@ guess is refused. Fixing one tile can tighten its neighbours, which is why the p
                     progress = True
 
     def deduce(board: list[str]) -> dict[tuple[int, int], str]:
-        cells = {(r, c) for r, row in enumerate(board) for c in range(len(row))}
-        known = {(r, c): ch for r, row in enumerate(board) for c, ch in enumerate(row) if ch != "."}
+        cells = {(row, col) for row, line in enumerate(board) for col in range(len(line))}
+        known = {(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
         propagate(known, sorted(cells - known.keys()), cells)
         return known
 
@@ -83,8 +83,8 @@ Obstructions and undeduced tiles cost nothing.
 
     def total_print(shapes: dict[tuple[int, int], str]) -> int:
         return sum(
-            SHAPES[shape].time * (1 + r + 1000 * c)
-            for (r, c), shape in shapes.items()
+            SHAPES[shape].time * (1 + row + 1000 * col)
+            for (row, col), shape in shapes.items()
             if shape in SHAPES
         )
 
@@ -117,8 +117,11 @@ half-built path is never counted.
     def walk(known: dict[tuple[int, int], str], start: tuple[int, int]) -> int | None:
         prev, cell, count = None, start, 0
         while known.get(cell) in SHAPES:
-            ahead = [(cell[0] + STEPS[d][0], cell[1] + STEPS[d][1]) for d in SHAPES[known[cell]].dirs]
-            nxt = ahead[0] if prev is None else next(p for p in ahead if p != prev)
+            ahead = [
+                (cell[0] + STEPS[direction][0], cell[1] + STEPS[direction][1])
+                for direction in SHAPES[known[cell]].dirs
+            ]
+            nxt = ahead[0] if prev is None else next(ahead_cell for ahead_cell in ahead if ahead_cell != prev)
             count += 1
             prev, cell = cell, nxt
             if cell == start:
@@ -128,7 +131,7 @@ half-built path is never counted.
 Connections are stored as bitmasks, so a link is tested with one `&` rather than a scan over shapes.
 
     BIT = {"up": 1, "down": 2, "left": 4, "right": 8}
-    MASK = {shape: sum(BIT[d] for d in SHAPES[shape].dirs) for shape in SHAPES}
+    MASK = {shape: sum(BIT[direction] for direction in SHAPES[shape].dirs) for shape in SHAPES}
 
     def mask_of(shapes: list[str]) -> int:
         mask = 0
@@ -144,9 +147,10 @@ loop, so it is dropped before the search goes deeper.
         seen, stack = {start}, [start]
         while stack:
             cell = stack.pop()
-            for d, (dr, dc) in STEPS.items():
+            for direction, (dr, dc) in STEPS.items():
                 nxt = (cell[0] + dr, cell[1] + dc)
-                if nxt in masks and nxt not in seen and masks[cell] & BIT[d] and masks[nxt] & BIT[OPPOSITE[d]]:
+                linked = nxt in masks and masks[cell] & BIT[direction] and masks[nxt] & BIT[OPPOSITE[direction]]
+                if linked and nxt not in seen:
                     seen.add(nxt)
                     stack.append(nxt)
         return len(seen) == len(masks)
@@ -161,27 +165,27 @@ A loop that closes while traces remain outside it can never grow into the answer
         except ValueError:
             return None
         if not open_cells:
-            start = next(p for p, shape in known.items() if shape in SHAPES)
+            start = next(cell for cell, shape in known.items() if shape in SHAPES)
             return known if walk(known, start) == total else None
-        options = {p: [s for s in SHAPES if fits(s, p, known, cells)] for p in open_cells}
-        masks = {p: MASK[s] for p, s in known.items() if s in SHAPES}
-        masks |= {p: mask_of(options[p]) for p in open_cells}
+        options = {cell: [shape for shape in SHAPES if fits(shape, cell, known, cells)] for cell in open_cells}
+        masks = {cell: MASK[shape] for cell, shape in known.items() if shape in SHAPES}
+        masks |= {cell: mask_of(options[cell]) for cell in open_cells}
         if not connected(masks):
             return None
-        cell = min(open_cells, key=lambda p: len(options[p]))
+        cell = min(open_cells, key=lambda option_cell: len(options[option_cell]))
         for shape in options[cell]:
             trial = {**known, cell: shape}
             loop = walk(trial, cell)
             if loop is not None and loop != total:
                 continue
-            found = search(trial, [p for p in open_cells if p != cell], cells, total)
+            found = search(trial, [other for other in open_cells if other != cell], cells, total)
             if found is not None:
                 return found
         return None
 
     def repair(board: list[str]) -> dict[tuple[int, int], str]:
-        cells = {(r, c) for r, row in enumerate(board) for c in range(len(row))}
-        known = {(r, c): ch for r, row in enumerate(board) for c, ch in enumerate(row) if ch != "."}
+        cells = {(row, col) for row, line in enumerate(board) for col in range(len(line))}
+        known = {(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
         total = sum(ch != "#" for row in board for ch in row)
         return search(known, sorted(cells - known.keys()), cells, total)
 
