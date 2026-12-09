@@ -1,0 +1,88 @@
+#Day09
+
+Day 9 is a mainboard with damaged traces. Each trace connects in exactly two directions, so a damaged tile's shape is
+fixed once its neighbours rule out every other shape. The file fills in each shape it can, then prices the traces by
+their print time.
+
+##Shapes
+
+Each trace shape connects to two directions. An obstruction connects to none, and neither does the edge of the board.
+
+    PIPES = {
+        "|": {"up", "down"},
+        "-": {"left", "right"},
+        "F": {"down", "right"},
+        "7": {"down", "left"},
+        "L": {"up", "right"},
+        "J": {"up", "left"},
+    }
+    PRINT_TIME = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
+    OPPOSITE = {"up": "down", "down": "up", "left": "right", "right": "left"}
+    STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
+
+##Deduce
+
+A damaged tile can take a shape only if it agrees with every neighbour: it connects toward a neighbour exactly when that
+neighbour connects back. The edge counts as an obstruction, and an undamaged neighbour that isn't known yet places no
+constraint. Shapes are fixed one at a time until none can be added.
+
+    def fits(shape: str, pos: tuple[int, int], known: dict[tuple[int, int], str], cells: set[tuple[int, int]]) -> bool:
+        for name, (dr, dc) in STEPS.items():
+            nbr = (pos[0] + dr, pos[1] + dc)
+            if nbr not in cells:
+                if name in PIPES[shape]:
+                    return False
+            elif nbr in known:
+                other = known[nbr]
+                back = other in PIPES and OPPOSITE[name] in PIPES[other]
+                if (name in PIPES[shape]) != back:
+                    return False
+        return True
+
+    def deduce(board: list[str]) -> dict[tuple[int, int], str]:
+        cells = {(r, c) for r, row in enumerate(board) for c in range(len(row))}
+        known = {(r, c): ch for r, row in enumerate(board) for c, ch in enumerate(row) if ch != "."}
+        open_cells = sorted(cells - known.keys())
+        progress = True
+        while progress:
+            progress = False
+            for pos in list(open_cells):
+                options = [shape for shape in PIPES if fits(shape, pos, known, cells)]
+                if len(options) == 1:
+                    known[pos] = options[0]
+                    open_cells.remove(pos)
+                    progress = True
+        return known
+
+~example
+    deduce(["...#..", "......", "F...F.", "L..7..", "......", "...#.."])[(0, 0)] == "F"
+
+~example
+    deduce(["...#..", "......", "F...F.", "L..7..", "......", "...#.."])[(0, 1)] == "-"
+
+##Part 1
+
+Each deduced trace costs its print time, multiplied by a position factor of 1 plus its row, plus 1000 times its column.
+Obstructions and undeduced tiles cost nothing.
+
+    def print_time(board: list[str]) -> int:
+        return sum(
+            PRINT_TIME[shape] * (1 + r + 1000 * c)
+            for (r, c), shape in deduce(board).items()
+            if shape in PRINT_TIME
+        )
+
+    def solve_part1(text: str) -> int:
+        return print_time(text.split())
+
+~example
+    solve_part1("...#..\n......\nF...F.\nL..7..\n......\n...#..") == 290521
+
+~example
+    solve_part1("F-7\n|#|\nL-J") == 50104
+
+~example
+    solve_part1(
+        "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
+        ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
+    ) == 1853455
