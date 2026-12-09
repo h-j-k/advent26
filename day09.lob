@@ -200,6 +200,7 @@ Repair only adds tiles to what deduction fixed, so a repaired board must agree w
 
 Each deduced trace costs its print time, multiplied by a position factor of 1 plus its row, plus 1000 times its column.
 Obstructions and undeduced tiles cost nothing.
+The column weight is a thousand times the row weight, so the sum is dominated by where traces sit to the right.
 
     def total_print(shapes: dict[Cell, str]) -> int:
         return sum(
