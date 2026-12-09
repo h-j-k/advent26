@@ -96,39 +96,63 @@ Obstructions and undeduced tiles cost nothing.
 
 ##Repair
 
-Backtracking fills the open tiles. Each guess is propagated, and a board is kept only if its traces form one loop.
+Backtracking fills the open tiles, most constrained first. A guess is dropped as soon as it closes a loop that misses
+some traces.
 
-    def single_loop(traces: dict[tuple[int, int], str]) -> bool:
-        start = next(iter(traces))
+    def walk(known: dict[tuple[int, int], str], start: tuple[int, int]) -> int | None:
         prev, pos, count = None, start, 0
-        while True:
+        while known.get(pos) in PIPES:
+            ahead = [(pos[0] + STEPS[d][0], pos[1] + STEPS[d][1]) for d in PIPES[known[pos]]]
+            nxt = ahead[0] if prev is None else next(p for p in ahead if p != prev)
             count += 1
-            ahead = [(pos[0] + STEPS[d][0], pos[1] + STEPS[d][1]) for d in PIPES[traces[pos]]]
-            prev, pos = pos, next(p for p in ahead if p != prev)
+            prev, pos = pos, nxt
             if pos == start:
-                return count == len(traces)
+                return count
+        return None
 
-    def search(known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set) -> dict | None:
+    def connected(choices: dict[tuple[int, int], list[str]]) -> bool:
+        start = next(iter(choices))
+        seen, stack = {start}, [start]
+        while stack:
+            pos = stack.pop()
+            for d, (dr, dc) in STEPS.items():
+                nxt = (pos[0] + dr, pos[1] + dc)
+                if nxt in choices and nxt not in seen:
+                    if any(d in PIPES[s] for s in choices[pos]) and any(OPPOSITE[d] in PIPES[s] for s in choices[nxt]):
+                        seen.add(nxt)
+                        stack.append(nxt)
+        return len(seen) == len(choices)
+
+    def search(
+        known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set, total: int
+    ) -> dict | None:
         try:
             propagate(known, open_cells, cells)
         except ValueError:
             return None
         if not open_cells:
-            traces = {pos: shape for pos, shape in known.items() if shape in PIPES}
-            return known if single_loop(traces) else None
-        pos = open_cells[0]
-        for shape in PIPES:
-            if fits(shape, pos, known, cells):
-                trial = {**known, pos: shape}
-                found = search(trial, open_cells[1:], cells)
-                if found is not None:
-                    return found
+            start = next(p for p, shape in known.items() if shape in PIPES)
+            return known if walk(known, start) == total else None
+        options = {p: [s for s in PIPES if fits(s, p, known, cells)] for p in open_cells}
+        choices = {p: [s] for p, s in known.items() if s in PIPES} | options
+        if not connected(choices):
+            return None
+        pos = min(open_cells, key=lambda p: len(options[p]))
+        for shape in options[pos]:
+            trial = {**known, pos: shape}
+            loop = walk(trial, pos)
+            if loop is not None and loop != total:
+                continue
+            found = search(trial, [p for p in open_cells if p != pos], cells, total)
+            if found is not None:
+                return found
         return None
 
     def repair(board: list[str]) -> dict[tuple[int, int], str]:
         cells = {(r, c) for r, row in enumerate(board) for c in range(len(row))}
         known = {(r, c): ch for r, row in enumerate(board) for c, ch in enumerate(row) if ch != "."}
-        return search(known, sorted(cells - known.keys()), cells)
+        total = sum(ch != "#" for row in board for ch in row)
+        return search(known, sorted(cells - known.keys()), cells, total)
 
 ##Part 2
 
