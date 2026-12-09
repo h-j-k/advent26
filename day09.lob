@@ -36,8 +36,10 @@ The check runs both ways on purpose: a tile may not connect to a neighbour that 
 guess is refused. Fixing one tile can tighten its neighbours, which is why the pass repeats until nothing changes.
 
     def fits(shape: str, cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> bool:
+        row, col = cell
         for direction in DIRECTIONS:
-            neighbour = cell.step(direction)
+            dr, dc = OFFSET[direction]
+            neighbour = (row + dr, col + dc)
             if neighbour not in cells:
                 if direction in SHAPES[shape].dirs:
                     return False
@@ -106,12 +108,14 @@ Backtracking fills the open tiles, most constrained first. A guess is dropped as
 some traces. Picking the tile with the fewest options first means a wrong guess fails after few steps.
 
 A loop only has a length once it closes. A path that reaches an open tile or an obstruction returns `None`, so a
-half-built path is never counted.
+half-built path is never counted. The loops here work on plain `(row, column)` pairs, since building a `Cell` for
+every neighbour dominated the run time, so `Cell` appears only at the edges.
 
     def walk(known: dict[Cell, str], start: Cell) -> int | None:
         prev, cell, count = None, start, 0
         while known.get(cell) in SHAPES:
-            ahead = [cell.step(direction) for direction in SHAPES[known[cell]].dirs]
+            row, col = cell
+            ahead = [(row + OFFSET[direction][0], col + OFFSET[direction][1]) for direction in SHAPES[known[cell]].dirs]
             nxt = ahead[0] if prev is None else next(ahead_cell for ahead_cell in ahead if ahead_cell != prev)
             count += 1
             prev, cell = cell, nxt
@@ -136,10 +140,11 @@ loop, so it is dropped before the search goes deeper.
         start = next(iter(masks))
         seen, stack = {start}, [start]
         while stack:
-            cell = stack.pop()
-            for direction in DIRECTIONS:
-                nxt = cell.step(direction)
-                linked = nxt in masks and masks[cell] & direction and masks[nxt] & OPPOSITE[direction]
+            row, col = stack.pop()
+            here = masks[(row, col)]
+            for direction, (dr, dc) in OFFSET.items():
+                nxt = (row + dr, col + dc)
+                linked = nxt in masks and here & direction and masks[nxt] & OPPOSITE[direction]
                 if linked and nxt not in seen:
                     seen.add(nxt)
                     stack.append(nxt)
