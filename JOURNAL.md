@@ -99,3 +99,15 @@ solutions as agentic-conscious project development, not as personal progress.
 - **Essays:** every day opens with a short essay before its first section, as AGENTS.md
   asks.
 - **Width:** 120 columns for code and prose.
+
+## Day 09
+- **Cells and directions:** a shared `NamedTuple` `Cell` in `cells.lob`, also used by day 3, and an `IntEnum` whose
+  values are bits, so a set of directions is one integer mask.
+- **Input checks:** tiles fixed in the input are checked against each other first, since propagation only tests open
+  tiles.
+- **Search:** guess the tile with the fewest options first, and drop a guess as soon as it closes a loop early or cuts
+  off a trace.
+- **Speed:** the hot loops use plain tuples, since building a `Cell` per neighbour dominated the run time. Contracting
+  fixed chains and propagating from a worklist cut the search from about 20 seconds to about 2. A subagent tuned for
+  performance reviewed the search and proposed the chain contraction, and I checked its result before applying it.
+- **Properties:** deduction consistency, masks, connectivity, walks and repair idempotence are each property-tested.
