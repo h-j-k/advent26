@@ -127,11 +127,11 @@ Connections are stored as bitmasks, so a link is tested with one `&` rather than
 
     MASK = {shape: sum(direction for direction in SHAPES[shape].dirs) for shape in SHAPES}
 
+    from functools import reduce
+    from operator import or_
+
     def mask_of(shapes: list[str]) -> int:
-        mask = 0
-        for shape in shapes:
-            mask |= MASK[shape]
-        return mask
+        return reduce(or_, (MASK[shape] for shape in shapes), 0)
 
 Every trace must stay reachable through links that are still possible. If not, no completion of this guess forms one
 loop, so it is dropped before the search goes deeper.
@@ -225,6 +225,47 @@ Obstructions and undeduced tiles cost nothing.
         "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
         ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
     ) == 1853455
+
+Masks combine with OR, so the mask of some shapes is the union of their directions.
+
+~property mask_of_is_union
+    @given(shapes=st.lists(st.sampled_from(sorted(SHAPES)), min_size=1, max_size=6))
+    def _(shapes):
+        dirs = {direction for shape in shapes for direction in SHAPES[shape].dirs}
+        assert mask_of(shapes) == sum(dirs)
+
+Adding links to a board that already forms a connected graph cannot disconnect it.
+
+~property more_links_keep_connected
+    @given(
+        masks=st.dictionaries(
+            st.tuples(st.integers(0, 3), st.integers(0, 3)), st.integers(0, 15), min_size=1, max_size=16
+        ),
+        extra=st.integers(0, 15),
+    )
+    def _(masks, extra):
+        if connected(masks):
+            assert connected({cell: bits | extra for cell, bits in masks.items()})
+
+A path that reaches an open tile has no loop length, even when it starts from a single trace.
+
+~property single_trace_is_not_a_loop
+    @given(shape=st.sampled_from(sorted(SHAPES)))
+    def _(shape):
+        assert walk({(0, 0): shape}, (0, 0)) is None
+
+A repaired board is a fixed point: filling its tiles back in and repairing again gives the same board.
+
+~property repair_is_idempotent
+    @given(rows=st.lists(st.text(alphabet="#.|-FJ7L", min_size=4, max_size=4), min_size=4, max_size=4))
+    def _(rows):
+        try:
+            repaired = repair(rows)
+        except ValueError:
+            return
+        if repaired is not None:
+            filled = ["".join(repaired[Cell(r, c)] for c in range(4)) for r in range(4)]
+            assert repair(filled) == repaired
 
 ##Part 2
 
