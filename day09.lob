@@ -8,8 +8,7 @@ their print time.
 
 Each trace shape connects to two directions. An obstruction connects to none, and neither does the edge of the board.
 
-A shape is the set of `Direction`s it connects, from #Cells, plus its print time. `fits` compares that set against each
-neighbour.
+A shape is the set of `Direction`s it connects, from #Cells, plus its print time.
 
     from typing import NamedTuple
 
@@ -26,6 +25,12 @@ neighbour.
         "J": Shape({Direction.UP, Direction.LEFT}, 13),
     }
 
+Connections are stored as bitmasks, so a link is tested with one `&` rather than a scan over shapes. Each of the four
+steps carries its bit, its offset and the bit pointing back.
+
+    MASK = {shape: sum(direction for direction in SHAPES[shape].dirs) for shape in SHAPES}
+    STEPS = tuple((direction, OFFSET[direction], OPPOSITE[direction]) for direction in DIRECTIONS)
+
 ##Deduce
 
 A damaged tile can take a shape only if it agrees with every neighbour: it connects toward a neighbour exactly when that
@@ -33,51 +38,65 @@ neighbour connects back. The edge counts as an obstruction, and an undamaged nei
 constraint. Shapes are fixed one at a time until none can be added.
 
 The check runs both ways on purpose: a tile may not connect to a neighbour that does not connect back, so a one-sided
-guess is refused. Fixing one tile can tighten its neighbours, which is why the pass repeats until nothing changes.
+guess is refused. `links` reads the neighbours once, as the directions already `decided` and the subset of those that
+link back, and a shape fits when it agrees with both.
 
-    def fits(shape: str, cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> bool:
+Fixing one tile can only tighten its four neighbours, so `propagate` keeps a queue of tiles to recheck rather than
+sweeping the board again. `options` holds the shapes still possible for every open tile, and stays correct for the
+tiles the queue never reaches. Only fixed tiles are queued, so `around` can afford to build `Cell`s.
+
+    def links(cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> tuple[int, int]:
         row, col = cell
-        for direction in DIRECTIONS:
-            dr, dc = OFFSET[direction]
+        decided = linked = 0
+        for bit, (dr, dc), back in STEPS:
             neighbour = (row + dr, col + dc)
             if neighbour not in cells:
-                if direction in SHAPES[shape].dirs:
-                    return False
+                decided |= bit
             elif neighbour in known:
-                other = known[neighbour]
-                back = other in SHAPES and OPPOSITE[direction] in SHAPES[other].dirs
-                if (direction in SHAPES[shape].dirs) != back:
-                    return False
-        return True
+                decided |= bit
+                if MASK.get(known[neighbour], 0) & back:
+                    linked |= bit
+        return decided, linked
+
+    def options_at(cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> list[str]:
+        decided, linked = links(cell, known, cells)
+        return [shape for shape in SHAPES if MASK[shape] & decided == linked]
+
+    def fits(shape: str, cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> bool:
+        return shape in options_at(cell, known, cells)
 
     def check_fixed(known: dict[Cell, str], cells: set[Cell]) -> None:
         for cell, shape in known.items():
             if shape in SHAPES and not fits(shape, cell, known, cells):
                 raise ValueError("fixed tiles disagree")
 
-    def propagate(known: dict[Cell, str], open_cells: list[Cell], cells: set[Cell]) -> None:
-        progress = True
-        while progress:
-            progress = False
-            for cell in list(open_cells):
-                options = [shape for shape in SHAPES if fits(shape, cell, known, cells)]
-                if not options:
-                    raise ValueError("no shape fits")
-                if len(options) == 1:
-                    known[cell] = options[0]
-                    open_cells.remove(cell)
-                    progress = True
+    def around(cell: Cell) -> list[Cell]:
+        return [Cell(cell[0] + dr, cell[1] + dc) for dr, dc in OFFSET.values()]
+
+    def propagate(known: dict[Cell, str], options: dict[Cell, list[str]], cells: set[Cell], queue: list[Cell]) -> None:
+        while queue:
+            cell = queue.pop()
+            if cell not in options:
+                continue
+            options[cell] = options_at(cell, known, cells)
+            if not options[cell]:
+                raise ValueError("no shape fits")
+            if len(options[cell]) == 1:
+                known[cell] = options.pop(cell)[0]
+                queue.extend(around(cell))
 
     def deduce(board: list[str]) -> dict[Cell, str]:
         cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
         known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
         check_fixed(known, cells)
-        propagate(known, sorted(cells - known.keys()), cells)
+        options = {cell: list(SHAPES) for cell in sorted(cells - known.keys())}
+        propagate(known, options, cells, list(options))
         return known
 
-Tiles fixed in the input are checked against each other first, since propagation only tests open tiles. Propagation
-only ever adds tiles, so it must stop. What can still go wrong is a fixed tile that disagrees with a
-neighbour, so the property below checks that every link is mutual, and that a board is either deduced or refused.
+Tiles fixed in the input are checked against each other first, since propagation only tests open tiles. Deduction
+starts with every shape open on every damaged tile. Propagation only ever adds tiles, so it must stop. What can still go
+wrong is a fixed tile that disagrees with a neighbour, so the property below checks that every link is mutual, and that
+a board is either deduced or refused.
 
 ~property deductions_are_mutual
     @given(rows=st.lists(st.text(alphabet="#.|-FJ7L", min_size=4, max_size=4), min_size=4, max_size=4))
@@ -123,10 +142,6 @@ every neighbour dominated the run time, so `Cell` appears only at the edges.
                 return count
         return None
 
-Connections are stored as bitmasks, so a link is tested with one `&` rather than a scan over shapes.
-
-    MASK = {shape: sum(direction for direction in SHAPES[shape].dirs) for shape in SHAPES}
-
     from functools import reduce
     from operator import or_
 
@@ -136,54 +151,91 @@ Connections are stored as bitmasks, so a link is tested with one `&` rather than
 Every trace must stay reachable through links that are still possible. If not, no completion of this guess forms one
 loop, so it is dropped before the search goes deeper.
 
-    def connected(masks: dict[Cell, int]) -> bool:
+Deduction fixes most traces before the search starts, about nine in ten on the real board, and a run of fixed traces
+is a chain that can only be walked end to end. `contract` walks each chain once and records it as a portal: stepping off
+a tile left open by deduction lands on the open tile at the chain's far end, which must link back along the chain's
+last step. Connectivity then visits only the `frontier` of tiles deduction left open. Every chain ends on that frontier,
+so reaching the frontier reaches every chain, except a chain closed into a loop of its own. That loop can never join
+the rest, so `contract` refuses the board with `None`. Each portal also stores the direction back from its far end,
+which `TOWARD` reads off the chain's last step.
+
+    TOWARD = {offset: direction for direction, offset in OFFSET.items()}
+
+    def contract(known: dict[Cell, str], frontier: list[Cell]) -> dict[tuple[Cell, int], tuple[Cell, int]] | None:
+        portals, chained = {}, set()
+        for start in frontier:
+            for bit, (dr, dc), back in STEPS:
+                prev, here = start, (start[0] + dr, start[1] + dc)
+                if not MASK.get(known.get(here), 0) & back:
+                    continue
+                while here in known:
+                    chained.add(here)
+                    row, col = here
+                    ahead = [(row + OFFSET[d][0], col + OFFSET[d][1]) for d in SHAPES[known[here]].dirs]
+                    prev, here = here, next(cell for cell in ahead if cell != prev)
+                portals[(start, bit)] = (here, TOWARD[(prev[0] - here[0], prev[1] - here[1])])
+        if frontier and any(shape in SHAPES and cell not in chained for cell, shape in known.items()):
+            return None
+        return portals
+
+    def connected(masks: dict[Cell, int], portals: dict = {}) -> bool:
         start = next(iter(masks))
         seen, stack = {start}, [start]
         while stack:
-            row, col = stack.pop()
-            here = masks[(row, col)]
-            for direction, (dr, dc) in OFFSET.items():
-                nxt = (row + dr, col + dc)
-                linked = nxt in masks and here & direction and masks[nxt] & OPPOSITE[direction]
-                if linked and nxt not in seen:
-                    seen.add(nxt)
-                    stack.append(nxt)
+            cell = stack.pop()
+            here = masks[cell]
+            for bit, (dr, dc), back in STEPS:
+                if here & bit:
+                    nxt, back = portals.get((cell, bit)) or ((cell[0] + dr, cell[1] + dc), back)
+                    if nxt not in seen and masks.get(nxt, 0) & back:
+                        seen.add(nxt)
+                        stack.append(nxt)
         return len(seen) == len(masks)
 
-A loop that closes while traces remain outside it can never grow into the answer, so the search skips that guess.
+A loop that closes while traces remain outside it can never grow into the answer, so the search skips that guess. Each
+guess copies the options and rechecks only the guessed tile's neighbours.
 
-    def search(known: dict[Cell, str], open_cells: list[Cell], cells: set[Cell], total: int) -> dict | None:
-        try:
-            propagate(known, open_cells, cells)
-        except ValueError:
-            return None
-        if not open_cells:
+    class Chains(NamedTuple):
+        frontier: list[Cell]
+        portals: dict[tuple[Cell, int], tuple[Cell, int]]
+
+    def search(
+        known: dict[Cell, str], options: dict[Cell, list[str]], cells: set[Cell], total: int, chains: Chains
+    ) -> dict | None:
+        if not options:
             traces = [cell for cell, shape in known.items() if shape in SHAPES]
             return known if not traces or walk(known, traces[0]) == total else None
-        options = {cell: [shape for shape in SHAPES if fits(shape, cell, known, cells)] for cell in open_cells}
-        masks = {cell: MASK[shape] for cell, shape in known.items() if shape in SHAPES}
-        masks |= {cell: mask_of(options[cell]) for cell in open_cells}
-        if not connected(masks):
+        masks = {cell: MASK[known[cell]] if cell in known else mask_of(options[cell]) for cell in chains.frontier}
+        if not connected(masks, chains.portals):
             return None
-        cell = min(open_cells, key=lambda option_cell: len(options[option_cell]))
+        cell = min(options, key=lambda option_cell: len(options[option_cell]))
         for shape in options[cell]:
             trial = {**known, cell: shape}
             loop = walk(trial, cell)
             if loop is not None and loop != total:
                 continue
-            found = search(trial, [other for other in open_cells if other != cell], cells, total)
+            rest = {other: shapes for other, shapes in options.items() if other != cell}
+            try:
+                propagate(trial, rest, cells, around(cell))
+            except ValueError:
+                continue
+            found = search(trial, rest, cells, total, chains)
             if found is not None:
                 return found
         return None
 
     def repair(board: list[str]) -> dict[Cell, str]:
         cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
-        known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
+        known = deduce(board)
         total = sum(ch != "#" for row in board for ch in row)
-        check_fixed(known, cells)
-        return search(known, sorted(cells - known.keys()), cells, total)
+        frontier = sorted(cells - known.keys())
+        portals = contract(known, frontier)
+        if portals is None:
+            return None
+        options = {cell: options_at(cell, known, cells) for cell in frontier}
+        return search(known, options, cells, total, Chains(frontier, portals))
 
-Repair only adds tiles to what deduction fixed, so a repaired board must agree with every deduced tile.
+Repair starts from what deduction fixed and only adds tiles, so a repaired board must agree with every deduced tile.
 
 ~property repair_keeps_deductions
     @given(rows=st.lists(st.text(alphabet="#.|-FJ7L", min_size=4, max_size=4), min_size=4, max_size=4))
@@ -247,6 +299,40 @@ Adding links to a board that already forms a connected graph cannot disconnect i
     def _(masks, extra):
         if connected(masks):
             assert connected({cell: bits | extra for cell, bits in masks.items()})
+
+Contracting the chains must not change the answer: the frontier with portals is connected exactly when the whole board
+is. Random tiles rarely survive deduction, so the boards here are drawn directly: one or two rectangular loops, side by
+side, with holes punched in their traces. An open tile always links back to a trace that links to it, and may link
+anywhere else.
+
+~property contraction_keeps_connectivity
+    @given(
+        boxes=st.lists(
+            st.tuples(st.integers(0, 1), st.integers(0, 1), st.integers(1, 2), st.integers(1, 2)),
+            min_size=1,
+            max_size=2,
+        ),
+        holes=st.sets(st.tuples(st.integers(0, 3), st.integers(0, 7)), min_size=4),
+        extra=st.dictionaries(st.tuples(st.integers(0, 3), st.integers(0, 7)), st.integers(0, 15)),
+    )
+    def _(boxes, holes, extra):
+        cells = {Cell(row, col) for row in range(4) for col in range(8)}
+        known = dict.fromkeys(cells, "#")
+        for half, (top, left, height, width) in enumerate(boxes):
+            left += 4 * half
+            bottom, right = top + height, left + width
+            corners = {(top, left): "F", (top, right): "7", (bottom, left): "L", (bottom, right): "J"}
+            for row, col in cells:
+                if top <= row <= bottom and left <= col <= right and (row in (top, bottom) or col in (left, right)):
+                    known[Cell(row, col)] = corners.get((row, col), "-" if row in (top, bottom) else "|")
+        known = {cell: shape for cell, shape in known.items() if cell not in holes or shape == "#"}
+        frontier = sorted(cells - known.keys())
+        portals = contract(known, frontier)
+        if not frontier or portals is None:
+            return
+        board = {cell: MASK[shape] for cell, shape in known.items() if shape in SHAPES}
+        board |= {cell: links(cell, known, cells)[1] | extra.get(cell, 0) for cell in frontier}
+        assert connected(board) == connected({cell: board[cell] for cell in frontier}, portals)
 
 A path that reaches an open tile has no loop length, even when it starts from a single trace.
 
