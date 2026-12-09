@@ -39,19 +39,23 @@ constraint. Shapes are fixed one at a time until none can be added.
                     return False
         return True
 
-    def deduce(board: list[str]) -> dict[tuple[int, int], str]:
-        cells = {(r, c) for r, row in enumerate(board) for c in range(len(row))}
-        known = {(r, c): ch for r, row in enumerate(board) for c, ch in enumerate(row) if ch != "."}
-        open_cells = sorted(cells - known.keys())
+    def propagate(known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set) -> None:
         progress = True
         while progress:
             progress = False
             for pos in list(open_cells):
                 options = [shape for shape in PIPES if fits(shape, pos, known, cells)]
+                if not options:
+                    raise ValueError("no shape fits")
                 if len(options) == 1:
                     known[pos] = options[0]
                     open_cells.remove(pos)
                     progress = True
+
+    def deduce(board: list[str]) -> dict[tuple[int, int], str]:
+        cells = {(r, c) for r, row in enumerate(board) for c in range(len(row))}
+        known = {(r, c): ch for r, row in enumerate(board) for c, ch in enumerate(row) if ch != "."}
+        propagate(known, sorted(cells - known.keys()), cells)
         return known
 
 ~example
@@ -65,12 +69,15 @@ constraint. Shapes are fixed one at a time until none can be added.
 Each deduced trace costs its print time, multiplied by a position factor of 1 plus its row, plus 1000 times its column.
 Obstructions and undeduced tiles cost nothing.
 
-    def print_time(board: list[str]) -> int:
+    def total_print(shapes: dict[tuple[int, int], str]) -> int:
         return sum(
             PRINT_TIME[shape] * (1 + r + 1000 * c)
-            for (r, c), shape in deduce(board).items()
+            for (r, c), shape in shapes.items()
             if shape in PRINT_TIME
         )
+
+    def print_time(board: list[str]) -> int:
+        return total_print(deduce(board))
 
     def solve_part1(text: str) -> int:
         return print_time(text.split())
@@ -86,3 +93,53 @@ Obstructions and undeduced tiles cost nothing.
         "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
         ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
     ) == 1853455
+
+##Repair
+
+Backtracking fills the open tiles. Each guess is propagated, and a board is kept only if its traces form one loop.
+
+    def single_loop(traces: dict[tuple[int, int], str]) -> bool:
+        start = next(iter(traces))
+        prev, pos, count = None, start, 0
+        while True:
+            count += 1
+            ahead = [(pos[0] + STEPS[d][0], pos[1] + STEPS[d][1]) for d in PIPES[traces[pos]]]
+            prev, pos = pos, next(p for p in ahead if p != prev)
+            if pos == start:
+                return count == len(traces)
+
+    def search(known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set) -> dict | None:
+        try:
+            propagate(known, open_cells, cells)
+        except ValueError:
+            return None
+        if not open_cells:
+            traces = {pos: shape for pos, shape in known.items() if shape in PIPES}
+            return known if single_loop(traces) else None
+        pos = open_cells[0]
+        for shape in PIPES:
+            if fits(shape, pos, known, cells):
+                trial = {**known, pos: shape}
+                found = search(trial, open_cells[1:], cells)
+                if found is not None:
+                    return found
+        return None
+
+    def repair(board: list[str]) -> dict[tuple[int, int], str]:
+        cells = {(r, c) for r, row in enumerate(board) for c in range(len(row))}
+        known = {(r, c): ch for r, row in enumerate(board) for c, ch in enumerate(row) if ch != "."}
+        return search(known, sorted(cells - known.keys()), cells)
+
+##Part 2
+
+    def solve_part2(text: str) -> int:
+        return total_print(repair(text.split()))
+
+~example
+    solve_part2("F-7#F7\nL.....\nF..JF.\nL..7..\nF.....\nL-J#LJ") == 662985
+
+~example
+    solve_part2(
+        "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
+        ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
+    ) == 2663193
