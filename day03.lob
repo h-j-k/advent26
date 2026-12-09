@@ -5,10 +5,10 @@ into coordinates, then counts squares. Properties check the counts against a bru
 
 ##Trees
 
-Coordinates `(row, column)` of every `#` in the grid.
+Every `#` in the grid, as a `Cell`.
 
-    def tree_cells(text: str) -> set[tuple[int, int]]:
-        return {(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
+    def tree_cells(text: str) -> set[Cell]:
+        return {Cell(r, c) for r, row in enumerate(text.split()) for c, ch in enumerate(row) if ch == "#"}
 
 ##Squares
 
@@ -21,11 +21,11 @@ Every square whose four corners are trees.
             for p2 in trees:
                 if p1 == p2:
                     continue
-                dr, dc = p2[0] - p1[0], p2[1] - p1[1]
+                dr, dc = p2.row - p1.row, p2.col - p1.col
                 if not tilted and dr and dc:
                     continue
-                c1 = (p1[0] - dc, p1[1] + dr)
-                c2 = (p2[0] - dc, p2[1] + dr)
+                c1 = Cell(p1.row - dc, p1.col + dr)
+                c2 = Cell(p2.row - dc, p2.col + dr)
                 if c1 in trees and c2 in trees:
                     found.add(frozenset((p1, p2, c1, c2)))
         return len(found)
@@ -78,4 +78,5 @@ Counts squares with axis-aligned sides.
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
+    #Cells
     #Checks

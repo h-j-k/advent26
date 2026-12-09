@@ -15,10 +15,6 @@ A board position is a `Cell`, so the code reads `cell.row` rather than `cell[0]`
 
     from typing import NamedTuple
 
-    class Cell(NamedTuple):
-        row: int
-        col: int
-
     STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
     OPPOSITE = {name: other for name, (dr, dc) in STEPS.items() for other, step in STEPS.items() if step == (-dr, -dc)}
 
@@ -208,3 +204,8 @@ A loop that closes while traces remain outside it can never grow into the answer
         "..........\n.|.F..|...\n..|....-..\n...L.F-..J\nL...#...-.\n"
         ".....-...|\n..7#L..|..\n|.........\n..||..-.-.\n.........."
     ) == 2663193
+
+---
+
+#References
+    #Cells
