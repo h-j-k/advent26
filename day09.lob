@@ -110,18 +110,26 @@ some traces.
                 return count
         return None
 
-    def connected(choices: dict[tuple[int, int], list[str]]) -> bool:
-        start = next(iter(choices))
+    BIT = {"up": 1, "down": 2, "left": 4, "right": 8}
+    MASK = {shape: sum(BIT[d] for d in dirs) for shape, dirs in PIPES.items()}
+
+    def mask_of(shapes: list[str]) -> int:
+        mask = 0
+        for shape in shapes:
+            mask |= MASK[shape]
+        return mask
+
+    def connected(masks: dict[tuple[int, int], int]) -> bool:
+        start = next(iter(masks))
         seen, stack = {start}, [start]
         while stack:
             pos = stack.pop()
             for d, (dr, dc) in STEPS.items():
                 nxt = (pos[0] + dr, pos[1] + dc)
-                if nxt in choices and nxt not in seen:
-                    if any(d in PIPES[s] for s in choices[pos]) and any(OPPOSITE[d] in PIPES[s] for s in choices[nxt]):
-                        seen.add(nxt)
-                        stack.append(nxt)
-        return len(seen) == len(choices)
+                if nxt in masks and nxt not in seen and masks[pos] & BIT[d] and masks[nxt] & BIT[OPPOSITE[d]]:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        return len(seen) == len(masks)
 
     def search(
         known: dict[tuple[int, int], str], open_cells: list[tuple[int, int]], cells: set, total: int
@@ -134,8 +142,9 @@ some traces.
             start = next(p for p, shape in known.items() if shape in PIPES)
             return known if walk(known, start) == total else None
         options = {p: [s for s in PIPES if fits(s, p, known, cells)] for p in open_cells}
-        choices = {p: [s] for p, s in known.items() if s in PIPES} | options
-        if not connected(choices):
+        masks = {p: MASK[s] for p, s in known.items() if s in PIPES}
+        masks |= {p: mask_of(options[p]) for p in open_cells}
+        if not connected(masks):
             return None
         pos = min(open_cells, key=lambda p: len(options[p]))
         for shape in options[pos]:
