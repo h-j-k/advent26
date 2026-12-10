@@ -109,6 +109,36 @@ is next. With at most 12 robots per region, that is a few thousand steps.
         "#########################"
     ) == 48384
 
+~property part1_matches_bfs
+    @given(compartments=st.lists(
+        st.tuples(st.text(alphabet=".", max_size=3), st.text(alphabet=".", max_size=3),
+                  st.text(alphabet=".", max_size=3), st.sampled_from(["@S", "S@"])),
+        min_size=1, max_size=3))
+    def _(compartments):
+        lines = []
+        for left, middle, right, order in compartments:
+            lines += ["#" + left + order[0] + middle + order[1] + right + "#", "#######"]
+        region = "\n".join(lines)
+        open_cells, robots, shelters = parse(region)
+        assert walled_apart(open_cells, robots, shelters)
+        seen = {robots}
+        queue = deque([(robots, 0)])
+        expected = None
+        while queue:
+            state, moves = queue.popleft()
+            if state == shelters:
+                expected = moves
+                break
+            for cell in state:
+                for direction in DIRECTIONS:
+                    target = cell.step(direction)
+                    if target in open_cells and target not in state:
+                        nxt = (state - {cell}) | {target}
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            queue.append((nxt, moves + 1))
+        assert expected == region_single_moves(region)
+
 ##Bounds
 
 Every robot moves at most one cell per instruction, so the farthest robot's distance to its shelter is a lower bound
@@ -210,36 +240,6 @@ sheltered at once is a dead end, so its bound is infinite.
                     seen.add(nxt)
                     queue.append((nxt, moves + 1))
         assert expected == region_broadcast_moves(region)
-
-~property part1_matches_bfs
-    @given(compartments=st.lists(
-        st.tuples(st.text(alphabet=".", max_size=3), st.text(alphabet=".", max_size=3),
-                  st.text(alphabet=".", max_size=3), st.sampled_from(["@S", "S@"])),
-        min_size=1, max_size=3))
-    def _(compartments):
-        lines = []
-        for left, middle, right, order in compartments:
-            lines += ["#" + left + order[0] + middle + order[1] + right + "#", "#######"]
-        region = "\n".join(lines)
-        open_cells, robots, shelters = parse(region)
-        assert walled_apart(open_cells, robots, shelters)
-        seen = {robots}
-        queue = deque([(robots, 0)])
-        expected = None
-        while queue:
-            state, moves = queue.popleft()
-            if state == shelters:
-                expected = moves
-                break
-            for cell in state:
-                for direction in DIRECTIONS:
-                    target = cell.step(direction)
-                    if target in open_cells and target not in state:
-                        nxt = (state - {cell}) | {target}
-                        if nxt not in seen:
-                            seen.add(nxt)
-                            queue.append((nxt, moves + 1))
-        assert expected == region_single_moves(region)
 
 ---
 
