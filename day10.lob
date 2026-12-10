@@ -16,9 +16,9 @@ tables, so it never builds a position in its inner loop.
 
     def parse(region: str) -> tuple[frozenset, frozenset, frozenset]:
         cells = grid_cells(region)
-        open_cells = frozenset(cell for cell, ch in cells.items() if ch in ".@S")
-        robots = frozenset(cell for cell, ch in cells.items() if ch == "@")
-        shelters = frozenset(cell for cell, ch in cells.items() if ch == "S")
+        open_cells = frozenset(cell for cell, char in cells.items() if char in ".@S")
+        robots = frozenset(cell for cell, char in cells.items() if char == "@")
+        shelters = frozenset(cell for cell, char in cells.items() if char == "S")
         return open_cells, robots, shelters
 
 The heuristics below need the number of steps from each open cell to its nearest shelter. That is measured once per
@@ -53,24 +53,24 @@ program over the shelters already taken. Robots are taken in order, so the numbe
 is next. With at most 12 robots per region, that is a few thousand steps.
 
     def pairing_cost(cost: list[list[float]]) -> float:
-        n = len(cost)
-        best = [inf] * (1 << n)
-        best[0] = 0
-        for taken in range(1 << n):
+        count = len(cost)
+        cheapest = [inf] * (1 << count)
+        cheapest[0] = 0
+        for taken in range(1 << count):
             robot = bin(taken).count("1")
-            if robot == n or best[taken] == inf:
+            if robot == count or cheapest[taken] == inf:
                 continue
-            for shelter in range(n):
+            for shelter in range(count):
                 if not taken & (1 << shelter):
-                    nxt = taken | (1 << shelter)
-                    best[nxt] = min(best[nxt], best[taken] + cost[robot][shelter])
-        return best[-1]
+                    next_taken = taken | (1 << shelter)
+                    cheapest[next_taken] = min(cheapest[next_taken], cheapest[taken] + cost[robot][shelter])
+        return cheapest[-1]
 
     def region_single_moves(region: str) -> float:
         open_cells, robots, shelters = parse(region)
         assert walled_apart(open_cells, robots, shelters)
         per_shelter = [grid_distances(open_cells, frozenset([s])) for s in sorted(shelters)]
-        return pairing_cost([[d.get(robot, inf) for d in per_shelter] for robot in sorted(robots)])
+        return pairing_cost([[distance.get(robot, inf) for distance in per_shelter] for robot in sorted(robots)])
 
 ##Part 1
 
@@ -123,18 +123,18 @@ is next. With at most 12 robots per region, that is a few thousand steps.
         queue = deque([(robots, 0)])
         expected = None
         while queue:
-            state, moves = queue.popleft()
+            state, steps = queue.popleft()
             if state == shelters:
-                expected = moves
+                expected = steps
                 break
             for cell in state:
                 for direction in DIRECTIONS:
                     target = cell.step(direction)
                     if target in open_cells and target not in state:
-                        nxt = (state - {cell}) | {target}
-                        if nxt not in seen:
-                            seen.add(nxt)
-                            queue.append((nxt, moves + 1))
+                        next_state = (state - {cell}) | {target}
+                        if next_state not in seen:
+                            seen.add(next_state)
+                            queue.append((next_state, steps + 1))
         assert expected == region_single_moves(region)
 
 ##Bounds
@@ -159,20 +159,20 @@ sheltered at once is a dead end, so its bound is infinite.
         while queue:
             pair = queue.popleft()
             for table in tables:
-                nxt = (table[pair[0]], table[pair[1]])
-                if nxt not in reached:
-                    reached[nxt] = []
-                    queue.append(nxt)
-                reached[nxt].append(pair)
-        moves = {pair: 0 for pair in reached if dist[pair[0]] == 0 and dist[pair[1]] == 0}
-        queue = deque(moves)
+                next_pair = (table[pair[0]], table[pair[1]])
+                if next_pair not in reached:
+                    reached[next_pair] = []
+                    queue.append(next_pair)
+                reached[next_pair].append(pair)
+        bound = {pair: 0 for pair in reached if dist[pair[0]] == 0 and dist[pair[1]] == 0}
+        queue = deque(bound)
         while queue:
             pair = queue.popleft()
             for before in reached[pair]:
-                if before not in moves:
-                    moves[before] = moves[pair] + 1
+                if before not in bound:
+                    bound[before] = bound[pair] + 1
                     queue.append(before)
-        return moves
+        return bound
 
     def broadcast_heuristic(start: tuple, tables: list[dict], dist: dict):
         if len(start) <= 2:
@@ -181,7 +181,7 @@ sheltered at once is a dead end, so its bound is infinite.
             (i, j, pair_bound(start[i], start[j], tables, dist))
             for i in range(len(start)) for j in range(i + 1, len(start))
         ]
-        return lambda state: max(moves.get((state[i], state[j]), inf) for i, j, moves in pairs)
+        return lambda state: max(bound.get((state[i], state[j]), inf) for i, j, bound in pairs)
 
 ##Part 2
     def region_broadcast_moves(region: str) -> int | None:
@@ -215,16 +215,16 @@ sheltered at once is a dead end, so its bound is infinite.
         queue = deque([(robots, 0)])
         expected = None
         while queue:
-            state, moves = queue.popleft()
+            state, steps = queue.popleft()
             if state == shelters:
-                expected = moves
+                expected = steps
                 break
             for direction in DIRECTIONS:
-                dr, dc = OFFSET[direction]
-                ordered = sorted(state, key=lambda p: -(p.row * dr + p.col * dc))
+                row_step, col_step = OFFSET[direction]
+                ordered_cells = sorted(state, key=lambda cell: -(cell.row * row_step + cell.col * col_step))
                 occupied = set(state)
                 moved = set()
-                for cell in ordered:
+                for cell in ordered_cells:
                     target = cell.step(direction)
                     if target in open_cells and target not in occupied:
                         occupied.discard(cell)
@@ -232,10 +232,10 @@ sheltered at once is a dead end, so its bound is infinite.
                         moved.add(target)
                     else:
                         moved.add(cell)
-                nxt = frozenset(moved)
-                if nxt not in seen:
-                    seen.add(nxt)
-                    queue.append((nxt, moves + 1))
+                next_state = frozenset(moved)
+                if next_state not in seen:
+                    seen.add(next_state)
+                    queue.append((next_state, steps + 1))
         assert expected == region_broadcast_moves(region)
 
 ---

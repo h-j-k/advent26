@@ -73,18 +73,18 @@ as `bfs`.
     from math import inf
 
     def a_star(start, is_goal, successors, heuristic) -> int | None:
-        best = {start: 0}
-        heap = [(heuristic(start), 0, start)]
-        while heap:
-            _, moves, state = heappop(heap)
-            if moves > best[state]:
+        cheapest = {start: 0}
+        frontier = [(heuristic(start), 0, start)]
+        while frontier:
+            _, steps, state = heappop(frontier)
+            if steps > cheapest[state]:
                 continue
             if is_goal(state):
-                return moves
-            for nxt in successors(state):
-                if moves + 1 < best.get(nxt, inf):
-                    best[nxt] = moves + 1
-                    heappush(heap, (moves + 1 + heuristic(nxt), moves + 1, nxt))
+                return steps
+            for next_state in successors(state):
+                if steps + 1 < cheapest.get(next_state, inf):
+                    cheapest[next_state] = steps + 1
+                    heappush(frontier, (steps + 1 + heuristic(next_state), steps + 1, next_state))
         return None
 
 ~property a_star_matches_bfs
