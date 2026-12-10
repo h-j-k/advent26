@@ -69,10 +69,8 @@ is next. With at most 12 robots per region, that is a few thousand steps.
     def region_single_moves(region: str) -> float:
         open_cells, robots, shelters = parse(region)
         assert walled_apart(open_cells, robots, shelters)
-        ordered = sorted(shelters)
-        per_shelter = [grid_distances(open_cells, frozenset([s])) for s in ordered]
-        cost = [[d.get(robot, inf) for d in per_shelter] for robot in sorted(robots)]
-        return pairing_cost(cost)
+        per_shelter = [grid_distances(open_cells, frozenset([s])) for s in sorted(shelters)]
+        return pairing_cost([[d.get(robot, inf) for d in per_shelter] for robot in sorted(robots)])
 
 ##Part 1
 
@@ -189,14 +187,13 @@ sheltered at once is a dead end, so its bound is infinite.
     def region_broadcast_moves(region: str) -> int | None:
         open_cells, robots, shelters = parse(region)
         assert walled_apart(open_cells, robots, shelters)
-        dist = grid_distances(open_cells, shelters)
         tables = broadcast_tables(open_cells)
         start = tuple(sorted(robots))
         return a_star(
             start,
             lambda state: frozenset(state) == shelters,
             lambda state: (tuple(table[p] for p in state) for table in tables),
-            broadcast_heuristic(start, tables, dist),
+            broadcast_heuristic(start, tables, grid_distances(open_cells, shelters)),
         )
 
     def solve_part2(text: str) -> int:
