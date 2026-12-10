@@ -111,3 +111,13 @@ solutions as agentic-conscious project development, not as personal progress.
   fixed chains and propagating from a worklist cut the search from about 20 seconds to about 2. A subagent tuned for
   performance reviewed the search and proposed the chain contraction, and I checked its result before applying it.
 - **Properties:** deduction consistency, masks, connectivity, walks and repair idempotence are each property-tested.
+
+## Day 10
+- **Shared helpers:** grid reading, distances and A* moved into `cells.lob` and `search.lob`. The `bfs` module is now
+  `Search`, with breadth-first and A* sections, and the references in days 5, 6 and 10 follow it.
+- **Positions:** positions stay `Cell`s. Only the precomputed move tables use lookups, so the search loop never builds
+  a position.
+- **Dead ends:** a pair with no route to both robots sheltered is treated as infinite. The property test found the crash
+  this fixed.
+- **Speed:** a subagent tuned for performance profiled the search and proposed the pair bound and the per-robot tables.
+  I checked its result before applying it.
