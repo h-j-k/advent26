@@ -1,12 +1,12 @@
-#BFS
+#Search
 
 Breadth-first search from a start state. Yields each newly reached state with the number of steps it took, expanding at
-most `max_steps` rounds. `None` means no bound.
+most `max_steps` rounds. `None` means no bound. A* is the same search with a heuristic, and is below.
 
 ~example
     {s: n for n, s in bfs(0, lambda x: [x + 1], 2)} == {0: 0, 1: 1, 2: 2}
 
-##Search
+##Breadth-first
 
     from collections.abc import Callable, Iterable, Iterator
     from typing import TypeVar
@@ -30,28 +30,6 @@ most `max_steps` rounds. `None` means no bound.
                         next_frontier.append(candidate)
                         yield steps, candidate
             frontier = next_frontier
-
-A* is the same search, but it expands the state with the lowest cost so far plus a lower bound on what
-remains. A state is only re-queued when it is reached more cheaply. With a heuristic of zero it finds the same answer
-as `bfs`.
-
-    from heapq import heappop, heappush
-    from math import inf
-
-    def a_star(start, is_goal, successors, heuristic) -> int | None:
-        best = {start: 0}
-        heap = [(heuristic(start), 0, start)]
-        while heap:
-            _, moves, state = heappop(heap)
-            if moves > best[state]:
-                continue
-            if is_goal(state):
-                return moves
-            for nxt in successors(state):
-                if moves + 1 < best.get(nxt, inf):
-                    best[nxt] = moves + 1
-                    heappush(heap, (moves + 1 + heuristic(nxt), moves + 1, nxt))
-        return None
 
 ~property more_steps_reach_more
     @given(
@@ -84,6 +62,30 @@ as `bfs`.
                     dist[candidate] = dist[state] + 1
                     queue.append(candidate)
         assert {state: n for n, state in bfs(start, moves, None)} == dist
+
+##A*
+
+A* is the same search, but it expands the state with the lowest cost so far plus a lower bound on what
+remains. A state is only re-queued when it is reached more cheaply. With a heuristic of zero it finds the same answer
+as `bfs`.
+
+    from heapq import heappop, heappush
+    from math import inf
+
+    def a_star(start, is_goal, successors, heuristic) -> int | None:
+        best = {start: 0}
+        heap = [(heuristic(start), 0, start)]
+        while heap:
+            _, moves, state = heappop(heap)
+            if moves > best[state]:
+                continue
+            if is_goal(state):
+                return moves
+            for nxt in successors(state):
+                if moves + 1 < best.get(nxt, inf):
+                    best[nxt] = moves + 1
+                    heappush(heap, (moves + 1 + heuristic(nxt), moves + 1, nxt))
+        return None
 
 ~property a_star_matches_bfs
     @given(

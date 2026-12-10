@@ -19,7 +19,7 @@ Each light's connected lights, with every wire recorded in both directions.
 
 ##Steps
 
-Wire steps from `start` to every light it can reach, found by the breadth-first search in #BFS.
+Wire steps from `start` to every light it can reach, found by the breadth-first search in #Search.
 
     def steps(neighbours: dict[int, set[int]], start: int) -> dict[int, int]:
         return {light: steps for steps, light in bfs(start, neighbours.__getitem__, None)}
@@ -79,4 +79,4 @@ Measured from the two corners in ##Corners, the centre is exactly `last` steps f
 
 #References
     #Checks
-    #BFS
+    #Search

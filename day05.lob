@@ -26,7 +26,7 @@ act on the whole value.
 ##Reachable
 
 Every distinct value reachable from zero in at most `max_presses` presses, where a press producing a value above `limit`
-does nothing. `None` means no bound. Found with the breadth-first search in #BFS.
+does nothing. `None` means no bound. Found with the breadth-first search in #Search.
 
     def reachable(text: str, max_presses: int | None, limit: int | None) -> set[int]:
         buttons = text.split()
@@ -58,5 +58,5 @@ Sum of every distinct value reachable in at most three presses.
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #BFS
+    #Search
     #Checks
