@@ -154,39 +154,86 @@ Its answers match the sample regions, and the answer for the puzzle's board.
 
 ##Part 2
 
-Broadcast mode moves every robot on the same instruction. A robot that cannot move stays where it is. Robots can
-follow one another in a line, so the search moves the robot furthest along the instruction's direction first, which
-frees its cell for the robot behind it.
+Broadcast mode moves every robot on the same instruction. A robot that cannot move stays where it is.
 
-Every robot moves at most one cell per instruction, so the farthest robot's distance to its nearest shelter is a lower
-bound on the instructions still needed. That maximum is the heuristic.
+Every robot is walled into its own compartment with exactly one shelter, so robots never meet and never block each
+other. `walled_apart` checks that, reusing the breadth-first walk of `shelter_distances` started from a robot. Because
+of it, a state can be a tuple with one position per robot, and an instruction is a lookup per robot in a table of
+where each open cell leads in that direction.
 
-    def broadcast_successors(open_cells: frozenset):
-        def successors(state: frozenset):
-            for dr, dc in STEPS:
-                order = sorted(state, key=lambda p: -(p[0] * dr + p[1] * dc))
-                occupied = set(state)
-                moved = set()
-                for r, c in order:
-                    target = (r + dr, c + dc)
-                    if target in open_cells and target not in occupied:
-                        occupied.discard((r, c))
-                        occupied.add(target)
-                        moved.add(target)
-                    else:
-                        moved.add((r, c))
-                yield frozenset(moved)
-        return successors
+    def walled_apart(open_cells: frozenset, robots: frozenset, shelters: frozenset) -> bool:
+        for robot in robots:
+            reach = shelter_distances(open_cells, frozenset([robot])).keys()
+            if len(reach & robots) != 1 or len(reach & shelters) != 1:
+                return False
+        return True
+
+    def broadcast_tables(open_cells: frozenset) -> list[dict]:
+        return [
+            {(r, c): (r + dr, c + dc) if (r + dr, c + dc) in open_cells else (r, c) for r, c in open_cells}
+            for dr, dc in STEPS
+        ]
+
+Every robot moves at most one cell per instruction, so the farthest robot's distance to its shelter is a lower bound
+on the instructions still needed. A much tighter bound comes from pairs: since robots are independent, the
+instructions two robots need on their own can only grow when more robots must also be sheltered. `pair_moves`
+measures that exactly for one pair, by listing every pair of positions the two can reach and then walking backwards
+from the sheltered ones. The heuristic is the largest of these over all pairs. With only two robots the pair table
+would be the whole search, so those regions keep the farthest-robot bound.
+
+    def pair_moves(a: tuple, b: tuple, tables: list[dict], dist: dict) -> dict:
+        reached = {(a, b): []}
+        queue = deque([(a, b)])
+        while queue:
+            pair = queue.popleft()
+            for table in tables:
+                nxt = (table[pair[0]], table[pair[1]])
+                if nxt not in reached:
+                    reached[nxt] = []
+                    queue.append(nxt)
+                reached[nxt].append(pair)
+        moves = {pair: 0 for pair in reached if dist[pair[0]] == 0 and dist[pair[1]] == 0}
+        queue = deque(moves)
+        while queue:
+            pair = queue.popleft()
+            for before in reached[pair]:
+                if before not in moves:
+                    moves[before] = moves[pair] + 1
+                    queue.append(before)
+        return moves
+
+    def broadcast_heuristic(start: tuple, tables: list[dict], dist: dict):
+        if len(start) <= 2:
+            return lambda state: max(dist[p] for p in state)
+        pairs = [
+            (i, j, pair_moves(start[i], start[j], tables, dist))
+            for i in range(len(start)) for j in range(i + 1, len(start))
+        ]
+        return lambda state: max(moves[state[i], state[j]] for i, j, moves in pairs)
 
     def region_broadcast_moves(region: str) -> int | None:
         open_cells, robots, shelters = parse(region)
+        assert walled_apart(open_cells, robots, shelters)
         dist = shelter_distances(open_cells, shelters)
+        tables = broadcast_tables(open_cells)
+        start = tuple(sorted(robots))
         return a_star(
-            robots,
-            lambda state: state == shelters,
-            broadcast_successors(open_cells),
-            lambda state: max(dist.get(p, inf) for p in state),
+            start,
+            lambda state: frozenset(state) == shelters,
+            lambda state: (tuple(table[p] for p in state) for table in tables),
+            broadcast_heuristic(start, tables, dist),
         )
+
+~example
+    walled_apart(*parse(
+        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
+        "#....S#...#S#...#S#\n###################"
+    )) == True
+
+~example
+    walled_apart(*parse("#####\n#@.@#\n#S.S#\n#####")) == False
+
+The answer is the product of the regions' instruction counts.
 
     def solve_part2(text: str) -> int:
         return prod(region_broadcast_moves(region) for region in text.split("\n\n"))
