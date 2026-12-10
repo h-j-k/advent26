@@ -28,7 +28,7 @@ search creates many of them and `Cell` construction was the slowest part of the 
 The heuristics below need the number of steps from each open cell to its nearest shelter. That is measured once per
 region, ignoring the other robots, so it never overestimates what a robot needs.
 
-    def shelter_distances(open_cells: frozenset, shelters: frozenset) -> dict:
+    def distances(open_cells: frozenset, shelters: frozenset) -> dict:
         dist = {s: 0 for s in shelters}
         queue = deque(shelters)
         while queue:
@@ -65,7 +65,7 @@ repeating work.
 
 Part 1 moves one robot per instruction. The cheapest total is then a pairing: every robot goes to one shelter, and
 the total is the sum of each robot's distance to its shelter. The file finds the cheapest pairing with the Hungarian
-method, which solves that assignment exactly from the distances measured in `shelter_distances`.
+method, which solves that assignment exactly from the distances measured in `distances`.
 
 Each robot's path is measured alone, so the pairing ignores robots that block each other. That makes it a lower bound.
 Its answers match the sample regions, and the answer for the puzzle's board.
@@ -112,30 +112,32 @@ Its answers match the sample regions, and the answer for the puzzle's board.
                     break
         return -v[0]
 
-    def region_pairing_cost(region: str) -> float:
+    def region_single_moves(region: str) -> float:
         open_cells, robots, shelters = parse(region)
         ordered = sorted(shelters)
-        distances = [shelter_distances(open_cells, frozenset([s])) for s in ordered]
-        cost = [[d.get(robot, inf) for d in distances] for robot in sorted(robots)]
+        per_shelter = [distances(open_cells, frozenset([s])) for s in ordered]
+        cost = [[d.get(robot, inf) for d in per_shelter] for robot in sorted(robots)]
         return hungarian(cost)
 
+##Part 1
+
     def solve_part1(text: str) -> int:
-        return prod(region_pairing_cost(region) for region in text.split("\n\n"))
+        return prod(region_single_moves(region) for region in text.split("\n\n"))
 
 ~example
-    region_pairing_cost(
+    region_single_moves(
         "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
         "#....S#...#S#...#S#\n###################"
     ) == 28
 
 ~example
-    region_pairing_cost(
+    region_single_moves(
         "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
         "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################"
     ) == 36
 
 ~example
-    region_pairing_cost(
+    region_single_moves(
         "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
         "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
         "#########################"
@@ -157,13 +159,13 @@ Its answers match the sample regions, and the answer for the puzzle's board.
 Broadcast mode moves every robot on the same instruction. A robot that cannot move stays where it is.
 
 Every robot is walled into its own compartment with exactly one shelter, so robots never meet and never block each
-other. `walled_apart` checks that, reusing the breadth-first walk of `shelter_distances` started from a robot. Because
+other. `walled_apart` checks that, reusing the breadth-first walk of `distances` started from a robot. Because
 of it, a state can be a tuple with one position per robot, and an instruction is a lookup per robot in a table of
 where each open cell leads in that direction.
 
     def walled_apart(open_cells: frozenset, robots: frozenset, shelters: frozenset) -> bool:
         for robot in robots:
-            reach = shelter_distances(open_cells, frozenset([robot])).keys()
+            reach = distances(open_cells, frozenset([robot])).keys()
             if len(reach & robots) != 1 or len(reach & shelters) != 1:
                 return False
         return True
@@ -176,12 +178,13 @@ where each open cell leads in that direction.
 
 Every robot moves at most one cell per instruction, so the farthest robot's distance to its shelter is a lower bound
 on the instructions still needed. A much tighter bound comes from pairs: since robots are independent, the
-instructions two robots need on their own can only grow when more robots must also be sheltered. `pair_moves`
+instructions two robots need on their own can only grow when more robots must also be sheltered. `pair_bound`
 measures that exactly for one pair, by listing every pair of positions the two can reach and then walking backwards
 from the sheltered ones. The heuristic is the largest of these over all pairs. With only two robots the pair table
-would be the whole search, so those regions keep the farthest-robot bound.
+would be the whole search, so those regions keep the farthest-robot bound. A pair with no route to both robots
+sheltered at once is a dead end, so its bound is infinite.
 
-    def pair_moves(a: tuple, b: tuple, tables: list[dict], dist: dict) -> dict:
+    def pair_bound(a: tuple, b: tuple, tables: list[dict], dist: dict) -> dict:
         reached = {(a, b): []}
         queue = deque([(a, b)])
         while queue:
@@ -206,15 +209,15 @@ would be the whole search, so those regions keep the farthest-robot bound.
         if len(start) <= 2:
             return lambda state: max(dist[p] for p in state)
         pairs = [
-            (i, j, pair_moves(start[i], start[j], tables, dist))
+            (i, j, pair_bound(start[i], start[j], tables, dist))
             for i in range(len(start)) for j in range(i + 1, len(start))
         ]
-        return lambda state: max(moves[state[i], state[j]] for i, j, moves in pairs)
+        return lambda state: max(moves.get((state[i], state[j]), inf) for i, j, moves in pairs)
 
     def region_broadcast_moves(region: str) -> int | None:
         open_cells, robots, shelters = parse(region)
         assert walled_apart(open_cells, robots, shelters)
-        dist = shelter_distances(open_cells, shelters)
+        dist = distances(open_cells, shelters)
         tables = broadcast_tables(open_cells)
         start = tuple(sorted(robots))
         return a_star(
@@ -267,6 +270,74 @@ The answer is the product of the regions' instruction counts.
         "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
         "#########################"
     ) == 11424
+
+~property part2_matches_bfs
+    @given(compartments=st.lists(
+        st.tuples(st.text(alphabet=".", max_size=3), st.text(alphabet=".", max_size=3),
+                  st.text(alphabet=".", max_size=3), st.sampled_from(["@S", "S@"])),
+        min_size=1, max_size=3))
+    def _(compartments):
+        lines = []
+        for left, middle, right, order in compartments:
+            lines += ["#" + left + order[0] + middle + order[1] + right + "#", "#######"]
+        region = "\n".join(lines)
+        open_cells, robots, shelters = parse(region)
+        assert walled_apart(open_cells, robots, shelters)
+        seen = {robots}
+        queue = deque([(robots, 0)])
+        expected = None
+        while queue:
+            state, moves = queue.popleft()
+            if state == shelters:
+                expected = moves
+                break
+            for dr, dc in STEPS:
+                order = sorted(state, key=lambda p: -(p[0] * dr + p[1] * dc))
+                occupied = set(state)
+                moved = set()
+                for r, c in order:
+                    target = (r + dr, c + dc)
+                    if target in open_cells and target not in occupied:
+                        occupied.discard((r, c))
+                        occupied.add(target)
+                        moved.add(target)
+                    else:
+                        moved.add((r, c))
+                nxt = frozenset(moved)
+                if nxt not in seen:
+                    seen.add(nxt)
+                    queue.append((nxt, moves + 1))
+        assert expected == region_broadcast_moves(region)
+
+~property part1_matches_bfs
+    @given(compartments=st.lists(
+        st.tuples(st.text(alphabet=".", max_size=3), st.text(alphabet=".", max_size=3),
+                  st.text(alphabet=".", max_size=3), st.sampled_from(["@S", "S@"])),
+        min_size=1, max_size=3))
+    def _(compartments):
+        lines = []
+        for left, middle, right, order in compartments:
+            lines += ["#" + left + order[0] + middle + order[1] + right + "#", "#######"]
+        region = "\n".join(lines)
+        open_cells, robots, shelters = parse(region)
+        assert walled_apart(open_cells, robots, shelters)
+        seen = {robots}
+        queue = deque([(robots, 0)])
+        expected = None
+        while queue:
+            state, moves = queue.popleft()
+            if state == shelters:
+                expected = moves
+                break
+            for r, c in state:
+                for dr, dc in STEPS:
+                    target = (r + dr, c + dc)
+                    if target in open_cells and target not in state:
+                        nxt = (state - {(r, c)}) | {target}
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            queue.append((nxt, moves + 1))
+        assert expected == region_single_moves(region)
 
 ---
 
