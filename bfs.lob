@@ -31,6 +31,28 @@ most `max_steps` rounds. `None` means no bound.
                         yield steps, candidate
             frontier = next_frontier
 
+A* is the same search, but it expands the state with the lowest cost so far plus a lower bound on what
+remains. A state is only re-queued when it is reached more cheaply. With a heuristic of zero it finds the same answer
+as `bfs`.
+
+    from heapq import heappop, heappush
+    from math import inf
+
+    def a_star(start, is_goal, successors, heuristic) -> int | None:
+        best = {start: 0}
+        heap = [(heuristic(start), 0, start)]
+        while heap:
+            _, moves, state = heappop(heap)
+            if moves > best[state]:
+                continue
+            if is_goal(state):
+                return moves
+            for nxt in successors(state):
+                if moves + 1 < best.get(nxt, inf):
+                    best[nxt] = moves + 1
+                    heappush(heap, (moves + 1 + heuristic(nxt), moves + 1, nxt))
+        return None
+
 ~property more_steps_reach_more
     @given(
         start=st.integers(min_value=0, max_value=16),
@@ -62,3 +84,15 @@ most `max_steps` rounds. `None` means no bound.
                     dist[candidate] = dist[state] + 1
                     queue.append(candidate)
         assert {state: n for n, state in bfs(start, moves, None)} == dist
+
+~property a_star_matches_bfs
+    @given(
+        start=st.integers(min_value=0, max_value=16),
+        a=st.integers(min_value=1, max_value=16),
+        b=st.integers(min_value=1, max_value=16),
+        goal=st.integers(min_value=0, max_value=16),
+    )
+    def _(start, a, b, goal):
+        moves = lambda x: [(x * a) % 17, (x + b) % 17]
+        expected = next((n for n, s in bfs(start, moves, None) if s == goal), None)
+        assert a_star(start, lambda s: s == goal, moves, lambda s: 0) == expected

@@ -32,3 +32,33 @@ gives its neighbour, and #OPPOSITE is the step back, so two neighbouring tiles c
 
 ~example
     OPPOSITE[Direction.UP] is Direction.DOWN
+
+##Grid
+
+A grid is read from text into a dict from each `Cell` to its character. Distances are measured from every open cell to
+its nearest source, in steps through open cells. These helpers run once per region, so they build `Cell`s as they go.
+Searches that run many times look up precomputed tables instead, so they never build a position in their inner loop.
+
+    from collections import deque
+
+    def grid_cells(text: str) -> dict[Cell, str]:
+        return {Cell(r, c): ch for r, row in enumerate(text.splitlines()) for c, ch in enumerate(row)}
+
+    def grid_distances(open_cells: frozenset, sources: frozenset) -> dict:
+        dist = {s: 0 for s in sources}
+        queue = deque(sources)
+        while queue:
+            cur = queue.popleft()
+            for direction in DIRECTIONS:
+                neighbour = cur.step(direction)
+                if neighbour in open_cells and neighbour not in dist:
+                    dist[neighbour] = dist[cur] + 1
+                    queue.append(neighbour)
+        return dist
+
+~example
+    grid_cells("#.\n@S")[Cell(1, 0)] == "@"
+
+~example
+    grid_distances(frozenset({Cell(0, 0), Cell(0, 1), Cell(0, 2)}), frozenset({Cell(0, 0)})) == {
+        Cell(0, 0): 0, Cell(0, 1): 1, Cell(0, 2): 2}
