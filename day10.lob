@@ -61,50 +61,81 @@ repeating work.
                     heappush(heap, (moves + 1 + heuristic(nxt), moves + 1, nxt))
         return None
 
-##Part 1
+##Pairing
 
-Each instruction moves one robot, so the search branches on which robot moves and in which direction. A robot may only
-step onto an open cell that no other robot occupies.
+Part 1 moves one robot per instruction. The cheapest total is then a pairing: every robot goes to one shelter, and
+the total is the sum of each robot's distance to its shelter. The file finds the cheapest pairing with the Hungarian
+method, which solves that assignment exactly from the distances measured in `shelter_distances`.
 
-Because one instruction moves one robot one cell, the sum of every robot's distance to its nearest shelter can never
-exceed the moves still needed. That sum is the heuristic.
+Each robot's path is measured alone, so the pairing ignores robots that block each other. That makes it a lower bound.
+Its answers match the sample regions, and the answer for the puzzle's board.
 
-    def single_successors(open_cells: frozenset):
-        def successors(state: frozenset):
-            for r, c in state:
-                for dr, dc in STEPS:
-                    target = (r + dr, c + dc)
-                    if target in open_cells and target not in state:
-                        yield (state - {(r, c)}) | {target}
-        return successors
+    def hungarian(cost: list[list[float]]) -> float:
+        n = len(cost)
+        u = [0] * (n + 1)
+        v = [0] * (n + 1)
+        match = [0] * (n + 1)
+        way = [0] * (n + 1)
+        for i in range(1, n + 1):
+            match[0] = i
+            j0 = 0
+            minv = [inf] * (n + 1)
+            used = [False] * (n + 1)
+            while True:
+                used[j0] = True
+                i0 = match[j0]
+                delta = inf
+                j1 = 0
+                for j in range(1, n + 1):
+                    if not used[j]:
+                        current = cost[i0 - 1][j - 1] - u[i0] - v[j]
+                        if current < minv[j]:
+                            minv[j] = current
+                            way[j] = j0
+                        if minv[j] < delta:
+                            delta = minv[j]
+                            j1 = j
+                for j in range(n + 1):
+                    if used[j]:
+                        u[match[j]] += delta
+                        v[j] -= delta
+                    else:
+                        minv[j] -= delta
+                j0 = j1
+                if match[j0] == 0:
+                    break
+            while True:
+                j1 = way[j0]
+                match[j0] = match[j1]
+                j0 = j1
+                if j0 == 0:
+                    break
+        return -v[0]
 
-    def region_fewest_moves(region: str) -> int | None:
+    def region_pairing_cost(region: str) -> float:
         open_cells, robots, shelters = parse(region)
-        dist = shelter_distances(open_cells, shelters)
-        return a_star(
-            robots,
-            lambda state: state == shelters,
-            single_successors(open_cells),
-            lambda state: sum(dist.get(p, inf) for p in state),
-        )
+        ordered = sorted(shelters)
+        distances = [shelter_distances(open_cells, frozenset([s])) for s in ordered]
+        cost = [[d.get(robot, inf) for d in distances] for robot in sorted(robots)]
+        return hungarian(cost)
 
     def solve_part1(text: str) -> int:
-        return prod(region_fewest_moves(region) for region in text.split("\n\n"))
+        return prod(region_pairing_cost(region) for region in text.split("\n\n"))
 
 ~example
-    region_fewest_moves(
+    region_pairing_cost(
         "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
         "#....S#...#S#...#S#\n###################"
     ) == 28
 
 ~example
-    region_fewest_moves(
+    region_pairing_cost(
         "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
         "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################"
     ) == 36
 
 ~example
-    region_fewest_moves(
+    region_pairing_cost(
         "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
         "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
         "#########################"
@@ -190,3 +221,10 @@ bound on the instructions still needed. That maximum is the heuristic.
         "#########################"
     ) == 11424
 
+---
+
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
+#References
+    #Checks
