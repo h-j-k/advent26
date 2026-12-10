@@ -4,7 +4,7 @@ Breadth-first search from a start state. Yields each newly reached state with th
 most `max_steps` rounds. `None` means no bound. A* is the same search with a heuristic, and is below.
 
 ~example
-    {s: n for n, s in bfs(0, lambda x: [x + 1], 2)} == {0: 0, 1: 1, 2: 2}
+    {state: steps for steps, state in bfs(0, lambda state: [state + 1], 2)} == {0: 0, 1: 1, 2: 2}
 
 ##Breadth-first
 
@@ -34,25 +34,25 @@ most `max_steps` rounds. `None` means no bound. A* is the same search with a heu
 ~property more_steps_reach_more
     @given(
         start=st.integers(min_value=0, max_value=16),
-        a=st.integers(min_value=1, max_value=16),
-        b=st.integers(min_value=1, max_value=16),
-        n=st.integers(min_value=0, max_value=5),
+        multiplier=st.integers(min_value=1, max_value=16),
+        increment=st.integers(min_value=1, max_value=16),
+        rounds=st.integers(min_value=0, max_value=5),
     )
-    def _(start, a, b, n):
-        moves = lambda x: [(x * a) % 17, (x + b) % 17]
-        def reached(k):
-            return {state for _, state in bfs(start, moves, k)}
-        assert reached(n) <= reached(n + 1)
+    def _(start, multiplier, increment, rounds):
+        moves = lambda state: [(state * multiplier) % 17, (state + increment) % 17]
+        def reached(limit):
+            return {state for _, state in bfs(start, moves, limit)}
+        assert reached(rounds) <= reached(rounds + 1)
 
 ~property matches_reference
     @given(
         start=st.integers(min_value=0, max_value=16),
-        a=st.integers(min_value=1, max_value=16),
-        b=st.integers(min_value=1, max_value=16),
+        multiplier=st.integers(min_value=1, max_value=16),
+        increment=st.integers(min_value=1, max_value=16),
     )
-    def _(start, a, b):
+    def _(start, multiplier, increment):
         from collections import deque
-        moves = lambda x: [(x * a) % 17, (x + b) % 17]
+        moves = lambda state: [(state * multiplier) % 17, (state + increment) % 17]
         dist = {start: 0}
         queue = deque([start])
         while queue:
@@ -61,7 +61,7 @@ most `max_steps` rounds. `None` means no bound. A* is the same search with a heu
                 if candidate not in dist:
                     dist[candidate] = dist[state] + 1
                     queue.append(candidate)
-        assert {state: n for n, state in bfs(start, moves, None)} == dist
+        assert {state: steps for steps, state in bfs(start, moves, None)} == dist
 
 ##A*
 
@@ -90,11 +90,11 @@ as `bfs`.
 ~property a_star_matches_bfs
     @given(
         start=st.integers(min_value=0, max_value=16),
-        a=st.integers(min_value=1, max_value=16),
-        b=st.integers(min_value=1, max_value=16),
+        multiplier=st.integers(min_value=1, max_value=16),
+        increment=st.integers(min_value=1, max_value=16),
         goal=st.integers(min_value=0, max_value=16),
     )
-    def _(start, a, b, goal):
-        moves = lambda x: [(x * a) % 17, (x + b) % 17]
-        expected = next((n for n, s in bfs(start, moves, None) if s == goal), None)
-        assert a_star(start, lambda s: s == goal, moves, lambda s: 0) == expected
+    def _(start, multiplier, increment, goal):
+        moves = lambda state: [(state * multiplier) % 17, (state + increment) % 17]
+        expected = next((steps for steps, state in bfs(start, moves, None) if state == goal), None)
+        assert a_star(start, lambda state: state == goal, moves, lambda state: 0) == expected
