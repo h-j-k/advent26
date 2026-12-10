@@ -1,64 +1,110 @@
 #Day10
 
-Day 10 is a set of labyrinths, one per region, each with robots that must each reach a shelter. Regions are
-independent, so the answer is the product of each region's fewest moves. Within a region, every move costs one
-instruction, so a breadth-first search over the positions of the robots finds the fewest moves exactly.
+Day 10 is a set of labyrinths, one per region, each with robots that must reach shelters. Regions are independent, so
+each answer is found separately and the answers are multiplied. Both parts are shortest-path searches over the
+positions of the robots, using A* so that the search explores far fewer states than a plain breadth-first search.
+Part 1 moves one robot per instruction; Part 2 moves every robot at once.
 
-##Search
+##Map
 
-The robots are interchangeable: only the set of cells they occupy matters, since any robot can move to any shelter.
-Keeping that set as the state, rather than tracking each robot, shrinks the search and avoids repeating equivalent
-arrangements.
-
-A robot can only move onto an open cell, which is a path, a robot's start, or a shelter, and never onto a crystal or
-onto another robot. The search expands each state by moving one robot one step in each direction.
+Each region is a grid of paths, crystals, robots and shelters. Robots may stand on a path, a robot's start or a
+shelter, so those are the open cells. The file keeps robots and shelters as plain `(row, column)` tuples, because the
+search creates many of them and `Cell` construction was the slowest part of the earlier version.
 
     from collections import deque
-    from math import prod
+    from heapq import heappop, heappush
+    from math import inf, prod
 
     STEPS = ((-1, 0), (1, 0), (0, -1), (0, 1))
 
-    def fewest_moves(region: str) -> int | None:
+    def parse(region: str) -> tuple[frozenset, frozenset, frozenset]:
         rows = region.splitlines()
         cells = {(r, c): ch for r, row in enumerate(rows) for c, ch in enumerate(row)}
-        open_cells = {cell for cell, ch in cells.items() if ch in ".@S"}
+        open_cells = frozenset(cell for cell, ch in cells.items() if ch in ".@S")
         robots = frozenset(cell for cell, ch in cells.items() if ch == "@")
         shelters = frozenset(cell for cell, ch in cells.items() if ch == "S")
-        queue = deque([(robots, 0)])
-        seen = {robots}
+        return open_cells, robots, shelters
+
+The heuristics below need the number of steps from each open cell to its nearest shelter. That is measured once per
+region, ignoring the other robots, so it never overestimates what a robot needs.
+
+    def shelter_distances(open_cells: frozenset, shelters: frozenset) -> dict:
+        dist = {s: 0 for s in shelters}
+        queue = deque(shelters)
         while queue:
-            state, moves = queue.popleft()
-            if state == shelters:
+            cur = queue.popleft()
+            for dr, dc in STEPS:
+                neighbour = (cur[0] + dr, cur[1] + dc)
+                if neighbour in open_cells and neighbour not in dist:
+                    dist[neighbour] = dist[cur] + 1
+                    queue.append(neighbour)
+        return dist
+
+##Search
+
+A* expands the state with the lowest cost so far plus a lower bound on what remains. A state is only re-queued when
+it is reached more cheaply, which is what lets the same robot positions be reached by different routes without
+repeating work.
+
+    def a_star(start, is_goal, successors, heuristic) -> int | None:
+        best = {start: 0}
+        heap = [(heuristic(start), 0, start)]
+        while heap:
+            _, moves, state = heappop(heap)
+            if moves > best[state]:
+                continue
+            if is_goal(state):
                 return moves
-            for r, c in state:
-                for dr, dc in STEPS:
-                    neighbour = (r + dr, c + dc)
-                    if neighbour in open_cells and neighbour not in state:
-                        nxt = (state - {(r, c)}) | {neighbour}
-                        if nxt not in seen:
-                            seen.add(nxt)
-                            queue.append((nxt, moves + 1))
+            for nxt in successors(state):
+                if moves + 1 < best.get(nxt, inf):
+                    best[nxt] = moves + 1
+                    heappush(heap, (moves + 1 + heuristic(nxt), moves + 1, nxt))
         return None
 
-Regions are separated by blank lines, so each region is parsed on its own.
+##Part 1
+
+Each instruction moves one robot, so the search branches on which robot moves and in which direction. A robot may only
+step onto an open cell that no other robot occupies.
+
+Because one instruction moves one robot one cell, the sum of every robot's distance to its nearest shelter can never
+exceed the moves still needed. That sum is the heuristic.
+
+    def single_successors(open_cells: frozenset):
+        def successors(state: frozenset):
+            for r, c in state:
+                for dr, dc in STEPS:
+                    target = (r + dr, c + dc)
+                    if target in open_cells and target not in state:
+                        yield (state - {(r, c)}) | {target}
+        return successors
+
+    def region_fewest_moves(region: str) -> int | None:
+        open_cells, robots, shelters = parse(region)
+        dist = shelter_distances(open_cells, shelters)
+        return a_star(
+            robots,
+            lambda state: state == shelters,
+            single_successors(open_cells),
+            lambda state: sum(dist.get(p, inf) for p in state),
+        )
 
     def solve_part1(text: str) -> int:
-        return prod(fewest_moves(region) for region in text.split("\n\n"))
+        return prod(region_fewest_moves(region) for region in text.split("\n\n"))
 
 ~example
-    fewest_moves(
+    region_fewest_moves(
         "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
         "#....S#...#S#...#S#\n###################"
     ) == 28
 
 ~example
-    fewest_moves(
+    region_fewest_moves(
         "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
         "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################"
     ) == 36
 
 ~example
-    fewest_moves(
+    region_fewest_moves(
         "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
         "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
         "#########################"
@@ -74,3 +120,73 @@ Regions are separated by blank lines, so each region is parsed on its own.
         "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
         "#########################"
     ) == 48384
+
+##Part 2
+
+Broadcast mode moves every robot on the same instruction. A robot that cannot move stays where it is. Robots can
+follow one another in a line, so the search moves the robot furthest along the instruction's direction first, which
+frees its cell for the robot behind it.
+
+Every robot moves at most one cell per instruction, so the farthest robot's distance to its nearest shelter is a lower
+bound on the instructions still needed. That maximum is the heuristic.
+
+    def broadcast_successors(open_cells: frozenset):
+        def successors(state: frozenset):
+            for dr, dc in STEPS:
+                order = sorted(state, key=lambda p: -(p[0] * dr + p[1] * dc))
+                occupied = set(state)
+                moved = set()
+                for r, c in order:
+                    target = (r + dr, c + dc)
+                    if target in open_cells and target not in occupied:
+                        occupied.discard((r, c))
+                        occupied.add(target)
+                        moved.add(target)
+                    else:
+                        moved.add((r, c))
+                yield frozenset(moved)
+        return successors
+
+    def region_broadcast_moves(region: str) -> int | None:
+        open_cells, robots, shelters = parse(region)
+        dist = shelter_distances(open_cells, shelters)
+        return a_star(
+            robots,
+            lambda state: state == shelters,
+            broadcast_successors(open_cells),
+            lambda state: max(dist.get(p, inf) for p in state),
+        )
+
+    def solve_part2(text: str) -> int:
+        return prod(region_broadcast_moves(region) for region in text.split("\n\n"))
+
+~example
+    region_broadcast_moves(
+        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
+        "#....S#...#S#...#S#\n###################"
+    ) == 21
+
+~example
+    region_broadcast_moves(
+        "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
+        "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################"
+    ) == 16
+
+~example
+    region_broadcast_moves(
+        "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
+        "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
+        "#########################"
+    ) == 34
+
+~example
+    solve_part2(
+        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
+        "#....S#...#S#...#S#\n###################\n\n"
+        "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
+        "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################\n\n"
+        "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
+        "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
+        "#########################"
+    ) == 11424
+
