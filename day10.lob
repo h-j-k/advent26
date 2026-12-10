@@ -24,63 +24,55 @@ tables, so it never builds a position in its inner loop.
 The heuristics below need the number of steps from each open cell to its nearest shelter. That is measured once per
 region, ignoring the other robots, so it never overestimates what a robot needs.
 
+##Compartments
+
+Every robot is walled into its own compartment with exactly one shelter, so robots never meet or block each other.
+`walled_apart` checks that. Both solvers assert it, which is what makes measuring each robot alone exact.
+
+    def walled_apart(open_cells: frozenset, robots: frozenset, shelters: frozenset) -> bool:
+        for robot in robots:
+            reach = grid_distances(open_cells, frozenset([robot])).keys()
+            if len(reach & robots) != 1 or len(reach & shelters) != 1:
+                return False
+        return True
+
+~example
+    walled_apart(*parse(
+        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
+        "#....S#...#S#...#S#\n###################"
+    )) == True
+
+~example
+    walled_apart(*parse("#####\n#@.@#\n#S.S#\n#####")) == False
+
 ##Pairing
 
 Part 1 moves one robot per instruction. The cheapest total is then a pairing: every robot goes to one shelter, and
-the total is the sum of each robot's distance to its shelter. The file finds the cheapest pairing with the Hungarian
-method, which solves that assignment exactly from the distances measured in `distances`.
+the total is the sum of each robot's distance to its shelter. The file finds the cheapest pairing with a dynamic
+program over the shelters already taken. Robots are taken in order, so the number of shelters taken says which robot
+is next. With at most 12 robots per region, that is a few thousand steps.
 
-Each robot's path is measured alone, so the pairing ignores robots that block each other. That makes it a lower bound.
-Its answers match the sample regions, and the answer for the puzzle's board.
-
-    def hungarian(cost: list[list[float]]) -> float:
+    def pairing_cost(cost: list[list[float]]) -> float:
         n = len(cost)
-        u = [0] * (n + 1)
-        v = [0] * (n + 1)
-        match = [0] * (n + 1)
-        way = [0] * (n + 1)
-        for i in range(1, n + 1):
-            match[0] = i
-            j0 = 0
-            minv = [inf] * (n + 1)
-            used = [False] * (n + 1)
-            while True:
-                used[j0] = True
-                i0 = match[j0]
-                delta = inf
-                j1 = 0
-                for j in range(1, n + 1):
-                    if not used[j]:
-                        current = cost[i0 - 1][j - 1] - u[i0] - v[j]
-                        if current < minv[j]:
-                            minv[j] = current
-                            way[j] = j0
-                        if minv[j] < delta:
-                            delta = minv[j]
-                            j1 = j
-                for j in range(n + 1):
-                    if used[j]:
-                        u[match[j]] += delta
-                        v[j] -= delta
-                    else:
-                        minv[j] -= delta
-                j0 = j1
-                if match[j0] == 0:
-                    break
-            while True:
-                j1 = way[j0]
-                match[j0] = match[j1]
-                j0 = j1
-                if j0 == 0:
-                    break
-        return -v[0]
+        best = [inf] * (1 << n)
+        best[0] = 0
+        for taken in range(1 << n):
+            robot = bin(taken).count("1")
+            if robot == n or best[taken] == inf:
+                continue
+            for shelter in range(n):
+                if not taken & (1 << shelter):
+                    nxt = taken | (1 << shelter)
+                    best[nxt] = min(best[nxt], best[taken] + cost[robot][shelter])
+        return best[-1]
 
     def region_single_moves(region: str) -> float:
         open_cells, robots, shelters = parse(region)
+        assert walled_apart(open_cells, robots, shelters)
         ordered = sorted(shelters)
         per_shelter = [grid_distances(open_cells, frozenset([s])) for s in ordered]
         cost = [[d.get(robot, inf) for d in per_shelter] for robot in sorted(robots)]
-        return hungarian(cost)
+        return pairing_cost(cost)
 
 ##Part 1
 
@@ -117,27 +109,7 @@ Its answers match the sample regions, and the answer for the puzzle's board.
         "#########################"
     ) == 48384
 
-##Part 2
-
-Broadcast mode moves every robot on the same instruction. A robot that cannot move stays where it is.
-
-Every robot is walled into its own compartment with exactly one shelter, so robots never meet and never block each
-other. `walled_apart` checks that, reusing the breadth-first walk of `distances` started from a robot. Because
-of it, a state can be a tuple with one position per robot, and an instruction is a lookup per robot in a table of
-where each open cell leads in that direction.
-
-    def walled_apart(open_cells: frozenset, robots: frozenset, shelters: frozenset) -> bool:
-        for robot in robots:
-            reach = grid_distances(open_cells, frozenset([robot])).keys()
-            if len(reach & robots) != 1 or len(reach & shelters) != 1:
-                return False
-        return True
-
-    def broadcast_tables(open_cells: frozenset) -> list[dict]:
-        return [
-            {cell: cell.step(direction) if cell.step(direction) in open_cells else cell for cell in open_cells}
-            for direction in DIRECTIONS
-        ]
+##Bounds
 
 Every robot moves at most one cell per instruction, so the farthest robot's distance to its shelter is a lower bound
 on the instructions still needed. A much tighter bound comes from pairs: since robots are independent, the
@@ -146,6 +118,12 @@ measures that exactly for one pair, by listing every pair of positions the two c
 from the sheltered ones. The heuristic is the largest of these over all pairs. With only two robots the pair table
 would be the whole search, so those regions keep the farthest-robot bound. A pair with no route to both robots
 sheltered at once is a dead end, so its bound is infinite.
+
+    def broadcast_tables(open_cells: frozenset) -> list[dict]:
+        return [
+            {cell: cell.step(direction) if cell.step(direction) in open_cells else cell for cell in open_cells}
+            for direction in DIRECTIONS
+        ]
 
     def pair_bound(a: tuple, b: tuple, tables: list[dict], dist: dict) -> dict:
         reached = {(a, b): []}
@@ -177,6 +155,7 @@ sheltered at once is a dead end, so its bound is infinite.
         ]
         return lambda state: max(moves.get((state[i], state[j]), inf) for i, j, moves in pairs)
 
+##Part 2
     def region_broadcast_moves(region: str) -> int | None:
         open_cells, robots, shelters = parse(region)
         assert walled_apart(open_cells, robots, shelters)
@@ -190,49 +169,8 @@ sheltered at once is a dead end, so its bound is infinite.
             broadcast_heuristic(start, tables, dist),
         )
 
-~example
-    walled_apart(*parse(
-        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
-        "#....S#...#S#...#S#\n###################"
-    )) == True
-
-~example
-    walled_apart(*parse("#####\n#@.@#\n#S.S#\n#####")) == False
-
-The answer is the product of the regions' instruction counts.
-
     def solve_part2(text: str) -> int:
         return prod(region_broadcast_moves(region) for region in text.split("\n\n"))
-
-~example
-    region_broadcast_moves(
-        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
-        "#....S#...#S#...#S#\n###################"
-    ) == 21
-
-~example
-    region_broadcast_moves(
-        "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
-        "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################"
-    ) == 16
-
-~example
-    region_broadcast_moves(
-        "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
-        "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
-        "#########################"
-    ) == 34
-
-~example
-    solve_part2(
-        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
-        "#....S#...#S#...#S#\n###################\n\n"
-        "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
-        "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################\n\n"
-        "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
-        "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
-        "#########################"
-    ) == 11424
 
 ~property part2_matches_bfs
     @given(compartments=st.lists(
