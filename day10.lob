@@ -1,0 +1,76 @@
+#Day10
+
+Day 10 is a set of labyrinths, one per region, each with robots that must each reach a shelter. Regions are
+independent, so the answer is the product of each region's fewest moves. Within a region, every move costs one
+instruction, so a breadth-first search over the positions of the robots finds the fewest moves exactly.
+
+##Search
+
+The robots are interchangeable: only the set of cells they occupy matters, since any robot can move to any shelter.
+Keeping that set as the state, rather than tracking each robot, shrinks the search and avoids repeating equivalent
+arrangements.
+
+A robot can only move onto an open cell, which is a path, a robot's start, or a shelter, and never onto a crystal or
+onto another robot. The search expands each state by moving one robot one step in each direction.
+
+    from collections import deque
+    from math import prod
+
+    STEPS = ((-1, 0), (1, 0), (0, -1), (0, 1))
+
+    def fewest_moves(region: str) -> int | None:
+        rows = region.splitlines()
+        cells = {(r, c): ch for r, row in enumerate(rows) for c, ch in enumerate(row)}
+        open_cells = {cell for cell, ch in cells.items() if ch in ".@S"}
+        robots = frozenset(cell for cell, ch in cells.items() if ch == "@")
+        shelters = frozenset(cell for cell, ch in cells.items() if ch == "S")
+        queue = deque([(robots, 0)])
+        seen = {robots}
+        while queue:
+            state, moves = queue.popleft()
+            if state == shelters:
+                return moves
+            for r, c in state:
+                for dr, dc in STEPS:
+                    neighbour = (r + dr, c + dc)
+                    if neighbour in open_cells and neighbour not in state:
+                        nxt = (state - {(r, c)}) | {neighbour}
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            queue.append((nxt, moves + 1))
+        return None
+
+Regions are separated by blank lines, so each region is parsed on its own.
+
+    def solve_part1(text: str) -> int:
+        return prod(fewest_moves(region) for region in text.split("\n\n"))
+
+~example
+    fewest_moves(
+        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
+        "#....S#...#S#...#S#\n###################"
+    ) == 28
+
+~example
+    fewest_moves(
+        "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
+        "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################"
+    ) == 36
+
+~example
+    fewest_moves(
+        "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
+        "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
+        "#########################"
+    ) == 48
+
+~example
+    solve_part1(
+        "###################\n#@#...#@....#@....#\n#.#.#.#.###.#.#####\n#...#.#.#.#.#.#...#\n#.#####.#.#.#.#.#.#\n"
+        "#....S#...#S#...#S#\n###################\n\n"
+        "#########################\n#@..#.#@....#@..#.#@....#\n#.###.#.#####.#.#.#####.#\n#.....#.#...#.#.#.#.#...#\n"
+        "#####.#.#.###.###.#.#.###\n#....S#....S#....S#....S#\n#########################\n\n"
+        "#########################\n#@..#...#@....#.#@......#\n#.#.#.#.#.#####.#.#.#####\n#.#...#.#.#.....#.#.....#\n"
+        "#.#######.#.###.#.#####.#\n#...#...#.#...#.#.#...#.#\n#.#.#.###.###.#.#.###.#.#\n#.#....S#.....#S#...#..S#\n"
+        "#########################"
+    ) == 48384
