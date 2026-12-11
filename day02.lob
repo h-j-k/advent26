@@ -4,6 +4,7 @@ Day 2 is a walk around a six-colour ring. The file works out the steps to the ne
 over the program. The distance rule is checked against a plain walk.
 
     from collections import Counter
+    from functools import reduce
 
     COLORS = "roygbv"
 
@@ -37,12 +38,11 @@ Matching the distance is the same as stepping forward until the colour appears.
 ##Travel
 
     def travel(colours: str) -> int:
-        pos = total = 0
-        for colour in colours:
+        def advance(state: tuple[int, int], colour: str) -> tuple[int, int]:
+            pos, total = state
             d = distance(pos, colour)
-            pos += d
-            total += d
-        return total
+            return pos + d, total + d
+        return reduce(advance, colours, (0, 0))[1]
 
 ##Part 1
 
