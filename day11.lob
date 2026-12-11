@@ -11,6 +11,7 @@ scale either `+1` for `acc + X` or `-1` for `X - acc`. A guard, when present, is
 the instruction, and an instruction whose guard fails leaves the accumulator alone.
 
     import re
+    from functools import reduce
     from typing import NamedTuple
 
     class Instruction(NamedTuple):
@@ -19,17 +20,20 @@ the instruction, and an instruction whose guard fails leaves the accumulator alo
         test: str | None
         limit: int | None
 
-    LINE = re.compile(r"acc = (?:acc \+ (-?\d+)|(-?\d+) - acc)(?: if acc ([<>]) (-?\d+))?")
+    LINE = re.compile(
+        r"acc = (?:acc \+ (?P<add>-?\d+)|(?P<sub>-?\d+) - acc)"
+        r"(?: if acc (?P<test>[<>]) (?P<limit>-?\d+))?"
+    )
 
     def parse(text: str) -> list[Instruction]:
         instructions = []
         for line in text.strip().splitlines():
             match = LINE.fullmatch(line.strip())
-            limit = int(match.group(4)) if match.group(4) is not None else None
-            if match.group(1) is not None:
-                instructions.append(Instruction(1, int(match.group(1)), match.group(3), limit))
+            limit = int(match["limit"]) if match["limit"] is not None else None
+            if match["add"] is not None:
+                instructions.append(Instruction(1, int(match["add"]), match["test"], limit))
             else:
-                instructions.append(Instruction(-1, int(match.group(2)), match.group(3), limit))
+                instructions.append(Instruction(-1, int(match["sub"]), match["test"], limit))
         return instructions
 
     def step(acc: int, instruction: Instruction) -> int:
@@ -40,10 +44,7 @@ the instruction, and an instruction whose guard fails leaves the accumulator alo
         return instruction.scale * acc + instruction.offset
 
     def run(instructions: list[Instruction], start: int) -> int:
-        acc = start
-        for instruction in instructions:
-            acc = step(acc, instruction)
-        return acc
+        return reduce(step, instructions, start)
 
 ##Part 1
 
