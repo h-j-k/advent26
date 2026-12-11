@@ -65,11 +65,6 @@ tiles the queue never reaches. Only fixed tiles are queued, so `around` can affo
     def fits(shape: str, cell: Cell, known: dict[Cell, str], cells: set[Cell]) -> bool:
         return shape in options_at(cell, known, cells)
 
-    def check_fixed(known: dict[Cell, str], cells: set[Cell]) -> None:
-        for cell, shape in known.items():
-            if shape in SHAPES and not fits(shape, cell, known, cells):
-                raise ValueError("fixed tiles disagree")
-
     def around(cell: Cell) -> list[Cell]:
         return [Cell(cell[0] + dr, cell[1] + dc) for dr, dc in OFFSET.values()]
 
@@ -88,7 +83,9 @@ tiles the queue never reaches. Only fixed tiles are queued, so `around` can affo
     def deduce(board: list[str]) -> dict[Cell, str]:
         cells = {Cell(row, col) for row, line in enumerate(board) for col in range(len(line))}
         known = {Cell(row, col): char for row, line in enumerate(board) for col, char in enumerate(line) if char != "."}
-        check_fixed(known, cells)
+        for cell, shape in known.items():
+            if shape in SHAPES and not fits(shape, cell, known, cells):
+                raise ValueError("fixed tiles disagree")
         options = {cell: list(SHAPES) for cell in sorted(cells - known.keys())}
         propagate(known, options, cells, list(options))
         return known
