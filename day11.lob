@@ -1,0 +1,63 @@
+#Day11
+
+Day 11 is a logistics program for a machine with a single accumulator. Each instruction either adds a number to the
+accumulator or subtracts the accumulator from a number, and some instructions only run when the accumulator is above or
+below a limit. The answer is what the program leaves in the accumulator after running every instruction once, from
+the item number.
+
+##Machine
+
+Both forms of instruction are the same shape: the accumulator becomes a scale times itself plus an offset, with the
+scale either `+1` for `acc + X` or `-1` for `X - acc`. A guard, when present, is checked against the accumulator before
+the instruction, and an instruction whose guard fails leaves the accumulator alone.
+
+    import re
+    from typing import NamedTuple
+
+    class Instruction(NamedTuple):
+        scale: int
+        offset: int
+        test: str | None
+        limit: int
+
+    LINE = re.compile(r"acc = (?:acc \+ (-?\d+)|(-?\d+) - acc)(?: if acc ([<>]) (-?\d+))?")
+
+    def parse(text: str) -> list[Instruction]:
+        instructions = []
+        for line in text.strip().splitlines():
+            match = LINE.fullmatch(line.strip())
+            if match.group(1) is not None:
+                instructions.append(Instruction(1, int(match.group(1)), match.group(3), int(match.group(4) or 0)))
+            else:
+                instructions.append(Instruction(-1, int(match.group(2)), match.group(3), int(match.group(4) or 0)))
+        return instructions
+
+    def step(acc: int, instruction: Instruction) -> int:
+        if instruction.test == "<" and not acc < instruction.limit:
+            return acc
+        if instruction.test == ">" and not acc > instruction.limit:
+            return acc
+        return instruction.scale * acc + instruction.offset
+
+    def run(instructions: list[Instruction], start: int) -> int:
+        acc = start
+        for instruction in instructions:
+            acc = step(acc, instruction)
+        return acc
+
+##Part 1
+
+The item number is the start of the accumulator, and the answer is the value the program leaves.
+
+    ITEM_NUMBER = 2026
+
+    def solve_part1(text: str) -> int:
+        return run(parse(text), ITEM_NUMBER)
+
+~example
+    solve_part1(
+        "acc = acc + 48 if acc < 460\nacc = 1538 - acc\nacc = 2109 - acc if acc > 1055\nacc = acc + 513\n"
+        "acc = acc + -8 if acc > 1554\nacc = 3937 - acc\nacc = 4773 - acc if acc > 2385\n"
+        "acc = acc + 1 if acc > 2380\nacc = 4765 - acc if acc < 2382\nacc = acc + -1 if acc < 2384\n"
+        "acc = 4769 - acc if acc < 2385\nacc = acc + -359"
+    ) == 3545
