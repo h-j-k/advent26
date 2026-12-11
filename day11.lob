@@ -2,8 +2,7 @@
 
 Day 11 is a logistics program for a machine with a single accumulator. Each instruction either adds a number to the
 accumulator or subtracts the accumulator from a number, and some instructions only run when the accumulator is above or
-below a limit. The answer is what the program leaves in the accumulator after running every instruction once, from
-the item number.
+below a limit. Part 1 runs the program forwards from an item number.
 
 ##Machine
 
@@ -18,7 +17,7 @@ the instruction, and an instruction whose guard fails leaves the accumulator alo
         scale: int
         offset: int
         test: str | None
-        limit: int
+        limit: int | None
 
     LINE = re.compile(r"acc = (?:acc \+ (-?\d+)|(-?\d+) - acc)(?: if acc ([<>]) (-?\d+))?")
 
@@ -26,10 +25,11 @@ the instruction, and an instruction whose guard fails leaves the accumulator alo
         instructions = []
         for line in text.strip().splitlines():
             match = LINE.fullmatch(line.strip())
+            limit = int(match.group(4)) if match.group(4) is not None else None
             if match.group(1) is not None:
-                instructions.append(Instruction(1, int(match.group(1)), match.group(3), int(match.group(4) or 0)))
+                instructions.append(Instruction(1, int(match.group(1)), match.group(3), limit))
             else:
-                instructions.append(Instruction(-1, int(match.group(2)), match.group(3), int(match.group(4) or 0)))
+                instructions.append(Instruction(-1, int(match.group(2)), match.group(3), limit))
         return instructions
 
     def step(acc: int, instruction: Instruction) -> int:
@@ -47,8 +47,6 @@ the instruction, and an instruction whose guard fails leaves the accumulator alo
 
 ##Part 1
 
-The item number is the start of the accumulator, and the answer is the value the program leaves.
-
     ITEM_NUMBER = 2026
 
     def solve_part1(text: str) -> int:
@@ -61,3 +59,69 @@ The item number is the start of the accumulator, and the answer is the value the
         "acc = acc + 1 if acc > 2380\nacc = 4765 - acc if acc < 2382\nacc = acc + -1 if acc < 2384\n"
         "acc = 4769 - acc if acc < 2385\nacc = acc + -359"
     ) == 3545
+
+##Part 2
+
+    from functools import reduce
+    from math import inf
+
+    def merge(ranges: list[tuple]) -> list[tuple]:
+        merged = []
+        for low, high in sorted(r for r in ranges if r[0] <= r[1]):
+            if merged and low <= merged[-1][1] + 1:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], high))
+            else:
+                merged.append((low, high))
+        return merged
+
+    def intersect(first: tuple, second: tuple) -> tuple:
+        return (max(first[0], second[0]), min(first[1], second[1]))
+
+    def guard_ranges(instruction: Instruction) -> tuple[tuple, tuple]:
+        match instruction.test:
+            case "<":
+                return (-inf, instruction.limit - 1), (instruction.limit, inf)
+            case ">":
+                return (instruction.limit + 1, inf), (-inf, instruction.limit)
+            case _:
+                return (-inf, inf), (inf, -inf)
+
+    def preimage(ranges: list[tuple], instruction: Instruction) -> list[tuple]:
+        holds, fails = guard_ranges(instruction)
+        pulled_back = []
+        for low, high in ranges:
+            if instruction.scale == 1:
+                source = (low - instruction.offset, high - instruction.offset)
+            else:
+                source = (instruction.offset - high, instruction.offset - low)
+            pulled_back.append(intersect(source, holds))
+        return merge(pulled_back + [intersect(r, fails) for r in ranges])
+
+    def solution_ranges(instructions: list[Instruction], target: int) -> list[tuple]:
+        return reduce(preimage, reversed(instructions), [(target, target)])
+
+    def solve_part2(text: str) -> int:
+        return sum(high - low + 1 for low, high in solution_ranges(parse(text), ITEM_NUMBER))
+
+~property ranges_match_run
+    @given(
+        fields=st.lists(
+            st.tuples(st.sampled_from([1, -1]), st.integers(-50, 50),
+                      st.sampled_from([None, "<", ">"]), st.integers(-50, 50)),
+            min_size=1, max_size=6),
+        target=st.integers(-50, 50),
+    )
+    def _(fields, target):
+        program = [Instruction(*field) for field in fields]
+        ranges = solution_ranges(program, target)
+        for start in range(-200, 201):
+            inside = any(low <= start <= high for low, high in ranges)
+            assert inside == (run(program, start) == target)
+
+---
+
+#Tests
+    check(__file__, solve_part1, solve_part2) == (True, True)
+
+#References
+    #Checks
