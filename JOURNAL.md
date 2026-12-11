@@ -122,3 +122,9 @@ solutions as agentic-conscious project development, not as personal progress.
   this fixed.
 - **Speed:** a subagent tuned for performance profiled the search and proposed the pair bound and the per-robot tables.
   I checked its result before applying it.
+
+## Day 11
+- **Instructions as data:** a regex with named groups parses each line once into a named step with an optional
+  guard, so the machine is plain data.
+- **Light refactors:** folds became `reduce`, single-use helpers were inlined, and literal `if` chains became `match`
+  where that reads more clearly.
