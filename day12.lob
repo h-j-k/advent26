@@ -56,7 +56,8 @@ so the only distances worth recording are the ones between them, measured throug
 
 A block is a list of its live ports, each a (side, index) pair, and a table of distances between them. A mundane room
 has one port per side, at index 0. A larger block exposes the ports of its own outer edge, indexed by position along
-the side, so that neighbouring blocks line up exactly.
+the side, so that neighbouring blocks line up exactly. Distances between a pair of outer ports are found by a
+weighted A* search over the block's graph, where each move costs what the edge is worth, not one step.
 
     from collections import defaultdict
 
