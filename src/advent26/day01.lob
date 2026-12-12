@@ -1,4 +1,4 @@
-#Day01
+#Advent26 Day01
 
 Day 1 is about counting. The input is a list of IDs, and each part multiplies three values chosen from a frequency
 table. The file reads the input once, then gives each part its own section.
@@ -36,4 +36,4 @@ example has 57 appearing six times, 43 five times and 76 four times, giving 57 Ã
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Checks
+    #Shared Checks

@@ -1,4 +1,4 @@
-#Day12
+#Advent26 Day12
 
 The workshop is a map of rooms, and each room can be filled either with more rooms or with a fixed mundane shape.
 Walking across the finished map would take far too much space to search directly, so the module works on one room type
@@ -193,6 +193,6 @@ A flat search over every tile, used only to check the block method on small inpu
     check(__file__, solve_part1, None) == (True, None)
 
 #References
-    #Cells
-    #Search
-    #Checks
+    #Shared Cells
+    #Shared Search
+    #Shared Checks

@@ -1,4 +1,4 @@
-#Search
+#Shared Search
 
 Breadth-first search from a start state. Yields each newly reached state with the number of steps it took, expanding at
 most `max_steps` rounds. `None` means no bound. A* is the same search with a heuristic, and is below.

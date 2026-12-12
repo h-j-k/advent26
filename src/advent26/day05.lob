@@ -1,4 +1,4 @@
-#Day05
+#Advent26 Day05
 
 Day 5 is a calculator whose buttons act on a number. The file builds up one press at a time, then searches every value
 reachable from zero. Each part sums the reachable values under the rules the puzzle sets.
@@ -28,7 +28,7 @@ act on the whole value.
 ##Reachable
 
 Every distinct value reachable from zero in at most `max_presses` presses, where a press producing a value above `limit`
-does nothing. `None` means no bound. Found with the breadth-first search in #Search.
+does nothing. `None` means no bound. Found with the breadth-first search in #Shared Search.
 
     def reachable(text: str, max_presses: int | None, limit: int | None) -> set[int]:
         buttons = text.split()
@@ -60,5 +60,5 @@ Sum of every distinct value reachable in at most three presses.
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Search
-    #Checks
+    #Shared Search
+    #Shared Checks
