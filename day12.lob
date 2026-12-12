@@ -23,20 +23,14 @@ so the only distances worth recording are the ones between them, measured throug
 
     from collections import deque
 
-    from enum import IntEnum
-
-    class Side(IntEnum):
-        NORTH = 0
-        EAST = 1
-        SOUTH = 2
-        WEST = 3
+    SIDES = (Direction.UP, Direction.RIGHT, Direction.DOWN, Direction.LEFT)
 
     def door_distances(shape: list[str]) -> dict[tuple[int, int], int]:
         size = len(shape)
         middle = size // 2
         doors = [(0, middle), (middle, size - 1), (size - 1, middle), (middle, 0)]
         table = {}
-        for source_side, source in enumerate(doors):
+        for source_side, source in zip(SIDES, doors):
             reached = {source: 0}
             queue = deque([source])
             while queue:
@@ -46,7 +40,7 @@ so the only distances worth recording are the ones between them, measured throug
                             and (next_row, next_col) not in reached):
                         reached[(next_row, next_col)] = reached[(row, col)] + 1
                         queue.append((next_row, next_col))
-            for target_side, target in enumerate(doors):
+            for target_side, target in zip(SIDES, doors):
                 if target_side != source_side and target in reached:
                     table[(source_side, target_side)] = reached[target]
         return table
@@ -91,22 +85,22 @@ the side, so that neighbouring blocks line up exactly.
                 for side, index in ports:
                     node = (row, col, side, index)
                     match side:
-                        case Side.EAST if col + 1 < size:
-                            graph[node].append(((row, col + 1, Side.WEST, index), 1))
-                        case Side.EAST:
-                            outer[node] = (Side.EAST, row * per_side + index)
-                        case Side.WEST if col > 0:
-                            graph[node].append(((row, col - 1, Side.EAST, index), 1))
-                        case Side.WEST:
-                            outer[node] = (Side.WEST, row * per_side + index)
-                        case Side.SOUTH if row + 1 < size:
-                            graph[node].append(((row + 1, col, Side.NORTH, index), 1))
-                        case Side.SOUTH:
-                            outer[node] = (Side.SOUTH, col * per_side + index)
-                        case Side.NORTH if row > 0:
-                            graph[node].append(((row - 1, col, Side.SOUTH, index), 1))
-                        case Side.NORTH:
-                            outer[node] = (Side.NORTH, col * per_side + index)
+                        case Direction.RIGHT if col + 1 < size:
+                            graph[node].append(((row, col + 1, Direction.LEFT, index), 1))
+                        case Direction.RIGHT:
+                            outer[node] = (Direction.RIGHT, row * per_side + index)
+                        case Direction.LEFT if col > 0:
+                            graph[node].append(((row, col - 1, Direction.RIGHT, index), 1))
+                        case Direction.LEFT:
+                            outer[node] = (Direction.LEFT, row * per_side + index)
+                        case Direction.DOWN if row + 1 < size:
+                            graph[node].append(((row + 1, col, Direction.UP, index), 1))
+                        case Direction.DOWN:
+                            outer[node] = (Direction.DOWN, col * per_side + index)
+                        case Direction.UP if row > 0:
+                            graph[node].append(((row - 1, col, Direction.DOWN, index), 1))
+                        case Direction.UP:
+                            outer[node] = (Direction.UP, col * per_side + index)
         table = {}
         for source, source_port in outer.items():
             distances = shortest_from(graph, source)
@@ -135,7 +129,7 @@ deployment of `T` plus eight recursive expansions, before the final mundane depl
         blocks = build(parse(text), depth)
         _, table = blocks[("T", depth)]
         crossings = [dist for (start, end), dist in table.items()
-                     if start[0] == Side.WEST and end[0] == Side.EAST]
+                     if start[0] == Direction.LEFT and end[0] == Direction.RIGHT]
         return min(crossings) if crossings else None
 
     def solve_part1(text: str) -> int | None:
@@ -206,4 +200,5 @@ A flat search over every tile, used only to check the block method on small inpu
     check(__file__, solve_part1, None) == (True, None)
 
 #References
+    #Cells
     #Checks
