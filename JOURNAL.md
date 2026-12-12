@@ -130,12 +130,10 @@ solutions as agentic-conscious project development, not as personal progress.
   where that reads more clearly.
 
 ## Day 12
-- **Depth convention:** the first deployment of `T` counts as level one. The sample's expected answers were checked
-  before the real input was trusted.
-- **Doorways only:** each room is reduced to distances between its doorways, so the expanded map is never built.
-  A block stores only its live ports, which lie along its edges.
-- **Search with a cost:** `A*` takes a cost function, defaulting to one per step. Block distances use it, so the
-  search is weighted, not a separate Dijkstra.
-- **Checked against brute force:** a flat search on small random rooms agrees with the block method.
-- **Method from a subagent:** a subagent tuned for solving found the hierarchical method. Its answer was checked
-  by re-running its script and against brute force before it was trusted.
+- **Hierarchical block method:** a flat search would have to build the full expanded map, which is far too large at
+  eight expansions. Each room is reduced to distances between its doorways, one level at a time.
+- **Shared search:** block distances use the same A* search as Day 10, with a cost function, so there is one search
+  implementation.
+- **Brute force as the check:** a flat search on small random rooms is the reference the block method must match.
+- **Method from a subagent:** a subagent tuned for solving found the hierarchical method. Its answer was checked by
+  re-running its script and against brute force.
