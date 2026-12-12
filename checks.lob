@@ -7,7 +7,7 @@ or no recorded answer is skipped, so a fresh clone still passes.
     import os
     from pathlib import Path
 
-    def check(source: str, solve_part1, solve_part2) -> tuple[bool, bool]:
+    def check(source: str, solve_part1, solve_part2) -> tuple[bool, bool | None]:
         day = int(Path(source).stem.removeprefix("day"))
         answers_path = "inputs/answers.json"
         text_path = f"inputs/day{day:02d}.txt"
@@ -19,4 +19,7 @@ or no recorded answer is skipped, so a fresh clone still passes.
             return (True, True)
         with open(text_path) as f:
             text = f.read()
-        return (str(solve_part1(text)) == answers["part1"], str(solve_part2(text)) == answers["part2"])
+        part1_ok = str(solve_part1(text)) == answers["part1"]
+        if solve_part2 is None or answers.get("part2") is None:
+            return (part1_ok, None)
+        return (part1_ok, str(solve_part2(text)) == answers["part2"])
