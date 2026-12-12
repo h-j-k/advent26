@@ -75,23 +75,12 @@ the side, so that neighbouring blocks line up exactly.
                     graph[(row, col) + start].append(((row, col) + end, dist))
                 for side, index in ports:
                     node = (row, col, side, index)
-                    match side:
-                        case Direction.RIGHT if col + 1 < size:
-                            graph[node].append(((row, col + 1, Direction.LEFT, index), 1))
-                        case Direction.RIGHT:
-                            outer[node] = (Direction.RIGHT, row * per_side + index)
-                        case Direction.LEFT if col > 0:
-                            graph[node].append(((row, col - 1, Direction.RIGHT, index), 1))
-                        case Direction.LEFT:
-                            outer[node] = (Direction.LEFT, row * per_side + index)
-                        case Direction.DOWN if row + 1 < size:
-                            graph[node].append(((row + 1, col, Direction.UP, index), 1))
-                        case Direction.DOWN:
-                            outer[node] = (Direction.DOWN, col * per_side + index)
-                        case Direction.UP if row > 0:
-                            graph[node].append(((row - 1, col, Direction.DOWN, index), 1))
-                        case Direction.UP:
-                            outer[node] = (Direction.UP, col * per_side + index)
+                    neighbour = Cell(row, col).step(side)
+                    if 0 <= neighbour.row < size and 0 <= neighbour.col < size:
+                        graph[node].append(((neighbour.row, neighbour.col, OPPOSITE[side], index), 1))
+                    else:
+                        along = row if side in (Direction.LEFT, Direction.RIGHT) else col
+                        outer[node] = (side, along * per_side + index)
         weights = {(node, neighbour): weight for node, edges in graph.items() for neighbour, weight in edges}
         successors = lambda node: [neighbour for neighbour, _ in graph.get(node, [])]
         cost = lambda node, neighbour: weights[(node, neighbour)]
