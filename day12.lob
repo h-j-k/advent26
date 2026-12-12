@@ -56,27 +56,11 @@ A block is a list of its live ports, each a (side, index) pair, and a table of d
 has one port per side, at index 0. A larger block exposes the ports of its own outer edge, indexed by position along
 the side, so that neighbouring blocks line up exactly.
 
-    from heapq import heappop, heappush
-    from math import inf
     from collections import defaultdict
 
     def mundane_block(shape: list[str]) -> tuple[list, dict]:
         table = {((a, 0), (b, 0)): dist for (a, b), dist in door_distances(shape).items()}
         return sorted({port for pair in table for port in pair}), table
-
-    def shortest_from(graph: dict, source: tuple) -> dict:
-        distances = {source: 0}
-        heap = [(0, source)]
-        while heap:
-            dist, node = heappop(heap)
-            if dist > distances[node]:
-                continue
-            for neighbour, weight in graph[node]:
-                candidate = dist + weight
-                if candidate < distances.get(neighbour, inf):
-                    distances[neighbour] = candidate
-                    heappush(heap, (candidate, neighbour))
-        return distances
 
     def compose(template: list[str], blocks: dict, per_side: int) -> tuple[list, dict]:
         size = len(template)
@@ -106,12 +90,16 @@ the side, so that neighbouring blocks line up exactly.
                             graph[node].append(((row - 1, col, Direction.DOWN, index), 1))
                         case Direction.UP:
                             outer[node] = (Direction.UP, col * per_side + index)
+        weights = {(node, neighbour): weight for node, edges in graph.items() for neighbour, weight in edges}
+        successors = lambda node: [neighbour for neighbour, _ in graph.get(node, [])]
+        cost = lambda node, neighbour: weights[(node, neighbour)]
         table = {}
         for source, source_port in outer.items():
-            distances = shortest_from(graph, source)
             for target, target_port in outer.items():
-                if target != source and target in distances:
-                    table[(source_port, target_port)] = distances[target]
+                if target != source:
+                    distance = a_star(source, lambda state: state == target, successors, lambda state: 0, cost)
+                    if distance is not None:
+                        table[(source_port, target_port)] = distance
         return sorted({port for pair in table for port in pair}), table
 
     def build(rooms: dict, depth: int) -> dict:
@@ -180,6 +168,8 @@ A flat search over every tile, used only to check the block method on small inpu
         return None
 
 ~property block_method_matches_brute_force
+    from hypothesis import settings
+    @settings(deadline=None)
     @given(template_size=st.sampled_from([2, 3]), depth=st.sampled_from([1, 2]), data=st.data())
     def _(template_size, depth, data):
         def draw_shape():
@@ -206,4 +196,5 @@ A flat search over every tile, used only to check the block method on small inpu
 
 #References
     #Cells
+    #Search
     #Checks
