@@ -137,3 +137,19 @@ solutions as agentic-conscious project development, not as personal progress.
 - **Brute force as the check:** a flat search on small random rooms is the reference the block method must match.
 - **Method from a subagent:** a subagent tuned for solving found the hierarchical method. Its answer was checked by
   re-running its script and against brute force.
+
+## Full review
+- **Fresh reviewer:** a general-purpose reviewer read the full diff against the project rules. It found one real
+  bug: on a fresh clone, a skipped day reported the wrong Part 2 result. Fixed.
+- **Prose and names:** its other findings were prose that overstated the search, a magic index in the parser, and
+  abbreviated names. All fixed.
+- **Refactoring rules:** folds became `reduce`, single-use helpers were inlined, literal `if` chains became `match`,
+  and long conditions became guards.
+- **Types:** named tuples and enums at the higher levels, plain tuples only in hot loops and lookup tables, and one
+  shared `Direction` enum.
+- **Names:** spelled out everywhere except hot loops.
+- **Shared code:** grid, distance and search helpers live in shared modules, so each day uses one implementation.
+- **Properties:** they sit beside the code they test, and their generators must produce cases that can fail for the
+  right reason.
+- **Subagents:** a subagent tuned for performance and one tuned for solving were used on the hard steps. Each answer
+  was re-checked before it was trusted, and the fresh reviewer was briefed on the decisions that mattered.
