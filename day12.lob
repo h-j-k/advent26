@@ -62,7 +62,7 @@ weighted A* search over the block's graph, where each move costs what the edge i
     from collections import defaultdict
 
     def mundane_block(shape: list[str]) -> tuple[list, dict]:
-        table = {((a, 0), (b, 0)): dist for (a, b), dist in door_distances(shape).items()}
+        table = {((first, 0), (second, 0)): distance for (first, second), distance in door_distances(shape).items()}
         return sorted({port for pair in table for port in pair}), table
 
     def compose(template: list[str], blocks: dict, per_side: int) -> tuple[list, dict]:
@@ -72,8 +72,8 @@ weighted A* search over the block's graph, where each move costs what the edge i
         for row in range(size):
             for col in range(size):
                 ports, table = blocks[template[row][col]]
-                for (start, end), dist in table.items():
-                    graph[(row, col) + start].append(((row, col) + end, dist))
+                for (start, end), distance in table.items():
+                    graph[(row, col) + start].append(((row, col) + end, distance))
                 for side, index in ports:
                     node = (row, col, side, index)
                     neighbour = Cell(row, col).step(side)
@@ -113,7 +113,7 @@ deployment of `T` plus eight recursive expansions, before the final mundane depl
     def solve(text: str, depth: int) -> int | None:
         blocks = build(parse(text), depth)
         _, table = blocks[("T", depth)]
-        crossings = [dist for (start, end), dist in table.items()
+        crossings = [distance for (start, end), distance in table.items()
                      if start[0] == Direction.LEFT and end[0] == Direction.RIGHT]
         return min(crossings) if crossings else None
 

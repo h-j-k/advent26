@@ -153,9 +153,9 @@ sheltered at once is a dead end, so its bound is infinite.
             for direction in DIRECTIONS
         ]
 
-    def pair_bound(a: tuple, b: tuple, tables: list[dict], dist: dict) -> dict:
-        reached = {(a, b): []}
-        queue = deque([(a, b)])
+    def pair_bound(first: tuple, second: tuple, tables: list[dict], distance_to: dict) -> dict:
+        reached = {(first, second): []}
+        queue = deque([(first, second)])
         while queue:
             pair = queue.popleft()
             for table in tables:
@@ -164,7 +164,7 @@ sheltered at once is a dead end, so its bound is infinite.
                     reached[next_pair] = []
                     queue.append(next_pair)
                 reached[next_pair].append(pair)
-        bound = {pair: 0 for pair in reached if dist[pair[0]] == 0 and dist[pair[1]] == 0}
+        bound = {pair: 0 for pair in reached if distance_to[pair[0]] == 0 and distance_to[pair[1]] == 0}
         queue = deque(bound)
         while queue:
             pair = queue.popleft()
@@ -174,11 +174,11 @@ sheltered at once is a dead end, so its bound is infinite.
                     queue.append(before)
         return bound
 
-    def broadcast_heuristic(start: tuple, tables: list[dict], dist: dict):
+    def broadcast_heuristic(start: tuple, tables: list[dict], distance_to: dict):
         if len(start) <= 2:
-            return lambda state: max(dist[p] for p in state)
+            return lambda state: max(distance_to[p] for p in state)
         pairs = [
-            (i, j, pair_bound(start[i], start[j], tables, dist))
+            (i, j, pair_bound(start[i], start[j], tables, distance_to))
             for i in range(len(start)) for j in range(i + 1, len(start))
         ]
         return lambda state: max(bound.get((state[i], state[j]), inf) for i, j, bound in pairs)

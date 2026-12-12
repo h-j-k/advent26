@@ -53,15 +53,15 @@ most `max_steps` rounds. `None` means no bound. A* is the same search with a heu
     def _(start, multiplier, increment):
         from collections import deque
         moves = lambda state: [(state * multiplier) % 17, (state + increment) % 17]
-        dist = {start: 0}
+        distance_to = {start: 0}
         queue = deque([start])
         while queue:
             state = queue.popleft()
             for candidate in moves(state):
-                if candidate not in dist:
-                    dist[candidate] = dist[state] + 1
+                if candidate not in distance_to:
+                    distance_to[candidate] = distance_to[state] + 1
                     queue.append(candidate)
-        assert {state: steps for steps, state in bfs(start, moves, None)} == dist
+        assert {state: steps for steps, state in bfs(start, moves, None)} == distance_to
 
 ##A*
 
