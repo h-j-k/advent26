@@ -200,3 +200,10 @@ A flat search over every tile, used only to check the block method on small inpu
         text = "\n\n\n".join(blocks)
         assert solve(text, depth) == brute_force(text, depth)
 
+---
+
+#Tests
+    check(__file__, solve_part1, None) == (True, None)
+
+#References
+    #Checks
