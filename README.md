@@ -1,5 +1,4 @@
 # Advent of Code 2026
----
 
 In [notlob](https://github.com/adamburkegh/notlob)!
 
