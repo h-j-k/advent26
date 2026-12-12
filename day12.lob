@@ -23,14 +23,19 @@ so the only distances worth recording are the ones between them, measured throug
 
     from collections import deque
 
-    SIDES = (Direction.UP, Direction.RIGHT, Direction.DOWN, Direction.LEFT)
+    def doors(size: int) -> dict[Direction, tuple[int, int]]:
+        middle = size // 2
+        return {
+            Direction.UP: (0, middle),
+            Direction.RIGHT: (middle, size - 1),
+            Direction.DOWN: (size - 1, middle),
+            Direction.LEFT: (middle, 0),
+        }
 
     def door_distances(shape: list[str]) -> dict[tuple[int, int], int]:
         size = len(shape)
-        middle = size // 2
-        doors = [(0, middle), (middle, size - 1), (size - 1, middle), (middle, 0)]
         table = {}
-        for source_side, source in zip(SIDES, doors):
+        for source_side, source in doors(size).items():
             reached = {source: 0}
             queue = deque([source])
             while queue:
@@ -40,7 +45,7 @@ so the only distances worth recording are the ones between them, measured throug
                             and (next_row, next_col) not in reached):
                         reached[(next_row, next_col)] = reached[(row, col)] + 1
                         queue.append((next_row, next_col))
-            for target_side, target in zip(SIDES, doors):
+            for target_side, target in doors(size).items():
                 if target_side != source_side and target in reached:
                     table[(source_side, target_side)] = reached[target]
         return table
