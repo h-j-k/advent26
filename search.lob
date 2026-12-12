@@ -69,22 +69,29 @@ A* is the same search, but it expands the state with the lowest cost so far plus
 remains. A state is only re-queued when it is reached more cheaply. With a heuristic of zero it finds the same answer
 as `bfs`.
 
+Each move costs one unless a `cost` function says otherwise, so the default search counts steps. Costs
+must not be negative, and the heuristic must never overestimate what remains.
+
     from heapq import heappop, heappush
     from math import inf
 
-    def a_star(start, is_goal, successors, heuristic) -> int | None:
+    def unit_cost(state, next_state) -> int:
+        return 1
+
+    def a_star(start, is_goal, successors, heuristic, cost=unit_cost) -> int | None:
         cheapest = {start: 0}
         frontier = [(heuristic(start), 0, start)]
         while frontier:
-            _, steps, state = heappop(frontier)
-            if steps > cheapest[state]:
+            _, cost_so_far, state = heappop(frontier)
+            if cost_so_far > cheapest[state]:
                 continue
             if is_goal(state):
-                return steps
+                return cost_so_far
             for next_state in successors(state):
-                if steps + 1 < cheapest.get(next_state, inf):
-                    cheapest[next_state] = steps + 1
-                    heappush(frontier, (steps + 1 + heuristic(next_state), steps + 1, next_state))
+                total = cost_so_far + cost(state, next_state)
+                if total < cheapest.get(next_state, inf):
+                    cheapest[next_state] = total
+                    heappush(frontier, (total + heuristic(next_state), total, next_state))
         return None
 
 ~property a_star_matches_bfs
@@ -98,3 +105,25 @@ as `bfs`.
         moves = lambda state: [(state * multiplier) % 17, (state + increment) % 17]
         expected = next((steps for steps, state in bfs(start, moves, None) if state == goal), None)
         assert a_star(start, lambda state: state == goal, moves, lambda state: 0) == expected
+
+~property a_star_weighted_matches_relaxation
+    @given(
+        start=st.integers(min_value=0, max_value=8),
+        goal=st.integers(min_value=0, max_value=8),
+        weights=st.lists(st.integers(min_value=1, max_value=9), min_size=81, max_size=81),
+    )
+    def _(start, goal, weights):
+        cost = lambda state, next_state: weights[state * 9 + next_state]
+        moves = lambda state: range(9)
+        distances = {start: 0}
+        changed = True
+        while changed:
+            changed = False
+            for state in list(distances):
+                for next_state in moves(state):
+                    candidate = distances[state] + cost(state, next_state)
+                    if candidate < distances.get(next_state, float("inf")):
+                        distances[next_state] = candidate
+                        changed = True
+        expected = distances.get(goal)
+        assert a_star(start, lambda state: state == goal, moves, lambda state: 0, cost) == expected
