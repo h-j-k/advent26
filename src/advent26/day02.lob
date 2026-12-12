@@ -1,4 +1,4 @@
-#Day02
+#Advent26 Day02
 
 Day 2 is a walk around a six-colour ring. The file works out the steps to the next waypoint of a colour, then sums them
 over the program. The distance rule is checked against a plain walk.
@@ -73,4 +73,4 @@ The puzzle's sample program totals 16.
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Checks
+    #Shared Checks

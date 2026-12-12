@@ -1,4 +1,4 @@
-#Day08
+#Advent26 Day08
 
 Day 8 is a password built by repeatedly extending a seed string. The file never builds the full string. It traces each
 wanted position back to the seed.
@@ -100,4 +100,4 @@ The password at the start given in the input.
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Checks
+    #Shared Checks

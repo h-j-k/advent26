@@ -1,4 +1,4 @@
-#Day11
+#Advent26 Day11
 
 Day 11 is a logistics program for a machine with a single accumulator. Each instruction either adds a number to the
 accumulator or subtracts the accumulator from a number, and some instructions only run when the accumulator is above or
@@ -125,4 +125,4 @@ the instruction, and an instruction whose guard fails leaves the accumulator alo
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Checks
+    #Shared Checks

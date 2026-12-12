@@ -1,4 +1,4 @@
-#Day06
+#Advent26 Day06
 
 Day 6 is a grid of lights joined by wires. The file builds the wire graph, measures steps from known lights, and uses
 those steps to locate lights on the grid. A breadth-first search finds the steps.
@@ -19,7 +19,7 @@ Each light's connected lights, with every wire recorded in both directions.
 
 ##Steps
 
-Wire steps from `start` to every light it can reach, found by the breadth-first search in #Search.
+Wire steps from `start` to every light it can reach, found by the breadth-first search in #Shared Search.
 
     def steps(neighbours: dict[int, set[int]], start: int) -> dict[int, int]:
         return {light: steps for steps, light in bfs(start, neighbours.__getitem__, None)}
@@ -78,5 +78,5 @@ Measured from the two corners in ##Corners, the centre is exactly `last` steps f
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Checks
-    #Search
+    #Shared Checks
+    #Shared Search

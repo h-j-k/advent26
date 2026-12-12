@@ -1,4 +1,4 @@
-#Day09
+#Advent26 Day09
 
 Day 9 is a mainboard with damaged traces. Each trace connects in exactly two directions, so a damaged tile's shape is
 fixed once its neighbours rule out every other shape. The file fills in each shape it can, then prices the traces by
@@ -8,7 +8,7 @@ their print time.
 
 Each trace shape connects to two directions. An obstruction connects to none, and neither does the edge of the board.
 
-A shape is the set of `Direction`s it connects, from #Cells, plus its print time.
+A shape is the set of `Direction`s it connects, from #Shared Cells, plus its print time.
 
     from typing import NamedTuple
 
@@ -363,5 +363,5 @@ Part 1 prices only what deduction alone can fix, so it does not run the repair s
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Cells
-    #Checks
+    #Shared Cells
+    #Shared Checks

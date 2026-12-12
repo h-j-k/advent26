@@ -1,4 +1,4 @@
-#Day10
+#Advent26 Day10
 
 Day 10 is a set of labyrinths, one per region, each with robots that must reach shelters. Regions are independent, so
 each answer is found separately and the answers are multiplied. Both parts are shortest-path searches over the
@@ -246,6 +246,6 @@ sheltered at once is a dead end, so its bound is infinite.
     check(__file__, solve_part1, solve_part2) == (True, True)
 
 #References
-    #Cells
-    #Search
-    #Checks
+    #Shared Cells
+    #Shared Search
+    #Shared Checks

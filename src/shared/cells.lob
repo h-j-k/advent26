@@ -1,4 +1,4 @@
-#Cells
+#Shared Cells
 
 A board position, named so that code reads `cell.row` and `cell.col` rather than indexing a tuple. It is still a tuple
 underneath, so it hashes and compares like one.

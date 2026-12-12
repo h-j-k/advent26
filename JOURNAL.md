@@ -153,3 +153,6 @@ solutions as agentic-conscious project development, not as personal progress.
   right reason.
 - **Subagents:** a subagent tuned for performance and one tuned for solving were used on the hard steps. Each answer
   was re-checked before it was trusted, and the fresh reviewer was briefed on the decisions that mattered.
+- **Layout:** the notlob project root is `src/`, so commands run there. Days sit in `advent26/` with titles such as
+  `#Advent26 Day01`, so the folder stays visible in each title. Shared helpers sit in `shared/` and are referenced as
+  `#Shared Cells`, `#Shared Search` and `#Shared Checks`, so reuse reads as reuse.
