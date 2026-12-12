@@ -133,7 +133,7 @@ solutions as agentic-conscious project development, not as personal progress.
 - **Depth convention:** the first deployment of `T` counts as level one. The sample's expected answers were checked
   before the real input was trusted.
 - **Doorways only:** each room is reduced to distances between its doorways, so the expanded map is never built.
-  A block has at most four live ports.
+  A block stores only its live ports, which lie along its edges.
 - **Search with a cost:** `A*` takes a cost function, defaulting to one per step. Block distances use it, so the
   search is weighted, not a separate Dijkstra.
 - **Checked against brute force:** a flat search on small random rooms agrees with the block method.

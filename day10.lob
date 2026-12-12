@@ -178,10 +178,12 @@ sheltered at once is a dead end, so its bound is infinite.
         if len(start) <= 2:
             return lambda state: max(distance_to[p] for p in state)
         pairs = [
-            (i, j, pair_bound(start[i], start[j], tables, distance_to))
-            for i in range(len(start)) for j in range(i + 1, len(start))
+            (left_index, right_index, pair_bound(start[left_index], start[right_index], tables, distance_to))
+            for left_index in range(len(start)) for right_index in range(left_index + 1, len(start))
         ]
-        return lambda state: max(bound.get((state[i], state[j]), inf) for i, j, bound in pairs)
+        return lambda state: max(
+            bound.get((state[left_index], state[right_index]), inf) for left_index, right_index, bound in pairs
+        )
 
 ##Part 2
     def region_broadcast_moves(region: str) -> int | None:
