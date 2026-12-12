@@ -11,12 +11,13 @@ or no recorded answer is skipped, so a fresh clone still passes.
         day = int(Path(source).stem.removeprefix("day"))
         answers_path = "inputs/answers.json"
         text_path = f"inputs/day{day:02d}.txt"
+        unchecked = (True, None if solve_part2 is None else True)
         if not (os.path.exists(answers_path) and os.path.exists(text_path)):
-            return (True, True)
+            return unchecked
         with open(answers_path) as f:
             answers = json.load(f).get(f"{day:02d}")
         if answers is None:
-            return (True, True)
+            return unchecked
         with open(text_path) as f:
             text = f.read()
         part1_ok = str(solve_part1(text)) == answers["part1"]
