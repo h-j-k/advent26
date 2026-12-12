@@ -41,10 +41,12 @@ so the only distances worth recording are the ones between them, measured throug
             while queue:
                 row, col = queue.popleft()
                 for next_row, next_col in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
-                    if (0 <= next_row < size and 0 <= next_col < size and shape[next_row][next_col] == "."
-                            and (next_row, next_col) not in reached):
-                        reached[(next_row, next_col)] = reached[(row, col)] + 1
-                        queue.append((next_row, next_col))
+                    if not (0 <= next_row < size and 0 <= next_col < size):
+                        continue
+                    if shape[next_row][next_col] != "." or (next_row, next_col) in reached:
+                        continue
+                    reached[(next_row, next_col)] = reached[(row, col)] + 1
+                    queue.append((next_row, next_col))
             for target_side, target in doors(size).items():
                 if target_side != source_side and target in reached:
                     table[(source_side, target_side)] = reached[target]
@@ -161,10 +163,12 @@ A flat search over every tile, used only to check the block method on small inpu
                 return distance[(row, col)]
             for next_cell in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
                 next_row, next_col = next_cell
-                if (0 <= next_row < size and 0 <= next_col < size and grid[next_row][next_col] == "."
-                        and next_cell not in distance):
-                    distance[next_cell] = distance[(row, col)] + 1
-                    queue.append(next_cell)
+                if not (0 <= next_row < size and 0 <= next_col < size):
+                    continue
+                if grid[next_row][next_col] != "." or next_cell in distance:
+                    continue
+                distance[next_cell] = distance[(row, col)] + 1
+                queue.append(next_cell)
         return None
 
 ~property block_method_matches_brute_force
