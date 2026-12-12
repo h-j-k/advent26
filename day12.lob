@@ -1,0 +1,202 @@
+#Day12
+
+The workshop is a map of rooms, and each room can be filled either with more rooms or with a fixed mundane shape.
+Walking across the finished map would take far too much space to search directly, so the module works on one room type
+at a time: for each depth, it records how far it is between the doorways of that room, and builds the next depth from
+those distances alone.
+
+##Parse
+
+Each room block is a header line, its recursive template, and its mundane shape, separated by blank lines.
+
+    def parse(text: str) -> dict[str, tuple[list[str], list[str]]]:
+        rooms = {}
+        for block in text.strip("\n").split("\n\n\n"):
+            header, template, shape = block.split("\n\n")
+            rooms[header[6]] = (template.split("\n"), shape.split("\n"))
+        return rooms
+
+##Doorways
+
+A mundane shape has one opening at the centre of each side. Only those four tiles can connect to a neighbouring room,
+so the only distances worth recording are the ones between them, measured through the room's own floor.
+
+    from collections import deque
+
+    from enum import IntEnum
+
+    class Side(IntEnum):
+        NORTH = 0
+        EAST = 1
+        SOUTH = 2
+        WEST = 3
+
+    def door_distances(shape: list[str]) -> dict[tuple[int, int], int]:
+        size = len(shape)
+        middle = size // 2
+        doors = [(0, middle), (middle, size - 1), (size - 1, middle), (middle, 0)]
+        table = {}
+        for source_side, source in enumerate(doors):
+            reached = {source: 0}
+            queue = deque([source])
+            while queue:
+                row, col = queue.popleft()
+                for next_row, next_col in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
+                    if (0 <= next_row < size and 0 <= next_col < size and shape[next_row][next_col] == "."
+                            and (next_row, next_col) not in reached):
+                        reached[(next_row, next_col)] = reached[(row, col)] + 1
+                        queue.append((next_row, next_col))
+            for target_side, target in enumerate(doors):
+                if target_side != source_side and target in reached:
+                    table[(source_side, target_side)] = reached[target]
+        return table
+
+##Blocks
+
+A block is a list of its live ports, each a (side, index) pair, and a table of distances between them. A mundane room
+has one port per side, at index 0. A larger block exposes the ports of its own outer edge, indexed by position along
+the side, so that neighbouring blocks line up exactly.
+
+    from heapq import heappop, heappush
+    from math import inf
+    from collections import defaultdict
+
+    def mundane_block(shape: list[str]) -> tuple[list, dict]:
+        table = {((a, 0), (b, 0)): dist for (a, b), dist in door_distances(shape).items()}
+        return sorted({port for pair in table for port in pair}), table
+
+    def shortest_from(graph: dict, source: tuple) -> dict:
+        distances = {source: 0}
+        heap = [(0, source)]
+        while heap:
+            dist, node = heappop(heap)
+            if dist > distances[node]:
+                continue
+            for neighbour, weight in graph[node]:
+                candidate = dist + weight
+                if candidate < distances.get(neighbour, inf):
+                    distances[neighbour] = candidate
+                    heappush(heap, (candidate, neighbour))
+        return distances
+
+    def compose(template: list[str], blocks: dict, per_side: int) -> tuple[list, dict]:
+        size = len(template)
+        graph = defaultdict(list)
+        outer = {}
+        for row in range(size):
+            for col in range(size):
+                ports, table = blocks[template[row][col]]
+                for (start, end), dist in table.items():
+                    graph[(row, col) + start].append(((row, col) + end, dist))
+                for side, index in ports:
+                    node = (row, col, side, index)
+                    match side:
+                        case Side.EAST if col + 1 < size:
+                            graph[node].append(((row, col + 1, Side.WEST, index), 1))
+                        case Side.EAST:
+                            outer[node] = (Side.EAST, row * per_side + index)
+                        case Side.WEST if col > 0:
+                            graph[node].append(((row, col - 1, Side.EAST, index), 1))
+                        case Side.WEST:
+                            outer[node] = (Side.WEST, row * per_side + index)
+                        case Side.SOUTH if row + 1 < size:
+                            graph[node].append(((row + 1, col, Side.NORTH, index), 1))
+                        case Side.SOUTH:
+                            outer[node] = (Side.SOUTH, col * per_side + index)
+                        case Side.NORTH if row > 0:
+                            graph[node].append(((row - 1, col, Side.SOUTH, index), 1))
+                        case Side.NORTH:
+                            outer[node] = (Side.NORTH, col * per_side + index)
+        table = {}
+        for source, source_port in outer.items():
+            distances = shortest_from(graph, source)
+            for target, target_port in outer.items():
+                if target != source and target in distances:
+                    table[(source_port, target_port)] = distances[target]
+        return sorted({port for pair in table for port in pair}), table
+
+    def build(rooms: dict, depth: int) -> dict:
+        size = len(next(iter(rooms.values()))[0])
+        blocks = {(name, 0): mundane_block(shape) for name, (_, shape) in rooms.items()}
+        for level in range(1, depth + 1):
+            children = {name: blocks[(name, level - 1)] for name in rooms}
+            for name, (template, _) in rooms.items():
+                blocks[(name, level)] = compose(template, children, size ** (level - 1))
+        return blocks
+
+##Part 1
+
+The answer is the shortest crossing from the west side of the top room to its east side. Depth nine is the first
+deployment of `T` plus eight recursive expansions, before the final mundane deployment.
+
+    DEPTH = 9
+
+    def solve(text: str, depth: int) -> int | None:
+        blocks = build(parse(text), depth)
+        _, table = blocks[("T", depth)]
+        crossings = [dist for (start, end), dist in table.items()
+                     if start[0] == Side.WEST and end[0] == Side.EAST]
+        return min(crossings) if crossings else None
+
+    def solve_part1(text: str) -> int | None:
+        return solve(text, DEPTH)
+
+~example
+    solve(
+        "Room \"T\":\n\nTT\nTT\n\n##.##\n##.##\n.....\n##.##\n##.##"
+        "\n\n\nRoom \"A\":\n\nAA\nAA\n\n##.##\n##.##\n.....\n##.##\n##.##",
+        1,
+    ) == 9
+
+##Brute force
+
+A flat search over every tile, used only to check the block method on small inputs.
+
+    def flatten(rooms: dict, name: str, level: int) -> list[str]:
+        if level == 0:
+            return rooms[name][1]
+        lines = []
+        for row in rooms[name][0]:
+            children = [flatten(rooms, letter, level - 1) for letter in row]
+            for line in range(len(children[0])):
+                lines.append("".join(child[line] for child in children))
+        return lines
+
+    def brute_force(text: str, depth: int) -> int | None:
+        rooms = parse(text)
+        grid = flatten(rooms, "T", depth)
+        size = len(grid)
+        queue = deque((row, 0) for row in range(size) if grid[row][0] == ".")
+        distance = {cell: 0 for cell in queue}
+        while queue:
+            row, col = queue.popleft()
+            if col == size - 1:
+                return distance[(row, col)]
+            for next_cell in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
+                next_row, next_col = next_cell
+                if (0 <= next_row < size and 0 <= next_col < size and grid[next_row][next_col] == "."
+                        and next_cell not in distance):
+                    distance[next_cell] = distance[(row, col)] + 1
+                    queue.append(next_cell)
+        return None
+
+~property block_method_matches_brute_force
+    @given(template_size=st.sampled_from([2, 3]), depth=st.sampled_from([1, 2]), data=st.data())
+    def _(template_size, depth, data):
+        def draw_shape():
+            grid = [["#"] * 5 for _ in range(5)]
+            for row in range(1, 4):
+                for col in range(1, 4):
+                    grid[row][col] = data.draw(st.sampled_from(".#"))
+            for row, col in [(0, 2), (2, 0), (2, 4), (4, 2)]:
+                grid[row][col] = "."
+            return ["".join(line) for line in grid]
+
+        blocks = []
+        for name in "ABT":
+            template = [data.draw(st.text(alphabet="AB", min_size=template_size, max_size=template_size))
+                        for _ in range(template_size)]
+            blocks.append(f'Room "{name}":\n\n' + "\n".join(template) + "\n\n" + "\n".join(draw_shape()))
+        text = "\n\n\n".join(blocks)
+        assert solve(text, depth) == brute_force(text, depth)
+
